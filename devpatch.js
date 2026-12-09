@@ -1289,7 +1289,7 @@ async function handleKeysRoute(b) {
     if (!vr.ok) {
       return { ok: false, ghOk: false, fbOk: false, error: vr.error, gh: { configured: ghReady(), hasToken: !!GH_TOKEN, repo: GH_REPO, branch: GH_BRANCH } };
     }
-    applyGhKeys({ ghToken: nextTok, repo: nextRepo, branch: nextBranch }, true);
+    applyGhKeys({ ghToken: nextTok, drvbotRepo: nextRepo, branch: nextBranch }, true);
     let fbOk = false, fbErr = '';
     if (KEYS_FB_URL) {
       try {
