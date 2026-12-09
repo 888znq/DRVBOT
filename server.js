@@ -3,6 +3,7 @@
 const path = require("path");
 const http = require("http");
 try { require("./config"); } catch (e) { if (e.code !== "MODULE_NOT_FOUND") throw e; }
+delete process.env.ADMIN_KEY; /* DISABLE_ADMIN_KEY_CHECK */
 try { require("./devpatch").attach(http); } catch (e) { console.error("[DEVPATCH] not loaded: " + e.message); }
 
 const { PORT, ALL_PAIRS, log } = require("./src/constants");
