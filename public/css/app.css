@@ -3,7 +3,7 @@
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:5px;padding:5px;overflow:hidden;position:relative;background:var(--k);}
 #canvas-viewport{background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:0;}
-#tcWrap{position:absolute;inset:0;z-index:6;background:#EAF0F7;
+#tcWrap{position:absolute;inset:0;z-index:6;background:#0B0E14;
 ==== FILE: public/js/chart.js ====
 ctx.fillStyle = "#F2EFE9"; ctx.fillRect(0, 0, W, H);
 ===SPLIT===

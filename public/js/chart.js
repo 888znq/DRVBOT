@@ -67,7 +67,7 @@ window._tcFocusPair = fp;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = { text: "#0F172A", mute: "#475569", grid: "rgba(15,23,42,.10)", axis: "rgba(15,23,42,.18)", line: "#7C3AED", up: "#16A34A", dn: "#DC2626", gold: "#D97706", ink: "#FFFFFF", panel: "rgba(248,246,241,.94)", btn: "#E2DDD3" };
+var PC = { text: "#E6EDF5", mute: "#8B98A9", grid: "rgba(255,255,255,.07)", axis: "rgba(255,255,255,.18)", line: "#A855F7", up: "#22C55E", dn: "#FF4D5E", gold: "#FFB020", ink: "#FFFFFF", panel: "rgba(20,26,35,.94)", btn: "#1E2631" };
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -150,7 +150,7 @@ PRO.view = { follow: PRO.follow, span: span, tL: tL, pps: pps, x0: x0, x1: x1, f
 ctx.save();
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-ctx.fillStyle = "#F2EFE9"; ctx.fillRect(0, 0, W, H);
+ctx.fillStyle = "#0B0E14"; ctx.fillRect(0, 0, W, H);
 var sv = function (s, v) { return focus ? v : (v - s.base) / s.base * 100; };
 var i0 = Math.max(sLo, Math.floor(tL)), i1 = Math.min(end, Math.ceil(tR));
 var stp = Math.max(1, Math.floor((i1 - i0) / (focus ? 2600 : Math.max(220, plotW * 0.8))));
@@ -213,10 +213,10 @@ var mid = (yr.lo + yr.hi) / 2, half = Math.max(1e-9, (yr.hi - yr.lo) / 2 / PRO.y
 lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
-ctx.fillStyle = "rgba(15,23,42,.06)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
+ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
 ctx.fillText(focus ? getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
 var sx = xOf(sA);
-if (sx > x0) { ctx.fillStyle = "rgba(15,23,42,.06)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
+if (sx > x0) { ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
 var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
 var yst = (yNr <= 1 ? 1 : (yNr <= 2 ? 2 : (yNr <= 5 ? 5 : 10))) * yMag;
 var dec = Math.max(focus ? _pxDec(fcP) : 2, Math.min(6, Math.ceil(-Math.log10(yst) - 1e-9)));
@@ -371,7 +371,7 @@ ctx.fillStyle = lS.col; bxRR(ctx, lAx, lCy - gap / 2 + 0.5, lW, gap - 1, 3); ctx
 ctx.fillStyle = PC.ink; ctx.fillText(lT, lAx + 4, lCy + 0.5);
 }
 }
-ctx.fillStyle = "rgba(230,225,215,.96)"; ctx.fillRect(0, y1, W, H - y1);
+ctx.fillStyle = "rgba(11,14,20,.96)"; ctx.fillRect(0, y1, W, H - y1);
 proLine(ctx, 0, y1 + 0.5, W, y1 + 0.5, PC.axis);
 ctx.fillStyle = PC.mute; ctx.font = "600 10px " + MONO; ctx.textAlign = "center";
 for (k = 0; k < xl.length; k++) if (xl[k].x > 26 && xl[k].x < x1 - 14) ctx.fillText(tcFmt(xl[k].t, tst < 60), xl[k].x, y1 + 11.5);
@@ -381,7 +381,7 @@ proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
 proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#026FD3");
 }
 var hg = ctx.createLinearGradient(0, 0, 0, y0);
-hg.addColorStop(0, "rgba(242,239,233,.96)"); hg.addColorStop(1, "rgba(242,239,233,.72)");
+hg.addColorStop(0, "rgba(11,14,20,.96)"); hg.addColorStop(1, "rgba(11,14,20,.72)");
 ctx.fillStyle = hg; ctx.fillRect(0, 0, W, y0 - 4);
 var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
 ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = PC.text;
@@ -413,11 +413,11 @@ PRO.bSes.style.background = PRO.fit ? "#026FD3" : PC.btn; PRO.bSes.style.color =
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
-proLine(ctx, hv.x, y0, hv.x, y1, "#0F172A", [3, 3], 0.45);
-proLine(ctx, x0, hv.y, x1, hv.y, "#0F172A", [3, 3], 0.45);
+proLine(ctx, hv.x, y0, hv.x, y1, "#FFFFFF", [3, 3], 0.35);
+proLine(ctx, x0, hv.y, x1, hv.y, "#FFFFFF", [3, 3], 0.35);
 q = tL + (hv.x - x0) / pps;
-proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#FFFFFF", "#0F172A");
-if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#FFFFFF", "#0F172A", "left");
+proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#FFFFFF", "#1E2631");
+if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#FFFFFF", "#1E2631", "left");
 else {
 var near = null, nd = 14, hi2 = Math.min(end, Math.max(i0, Math.round(q)));
 for (i = 0; i < ser.length; i++) {
@@ -432,7 +432,7 @@ proChip(ctx, Math.max(x0, Math.min(hv.x + 10, x1 - 110)), Math.max(y0 + 9, yOf(n
 }
 }
 }
-ctx.strokeStyle = "#D5CFC2"; ctx.lineWidth = 1; ctx.globalAlpha = 1;
+ctx.strokeStyle = "#1E2631"; ctx.lineWidth = 1; ctx.globalAlpha = 1;
 bxRR(ctx, 1, 1, W - 2, H - 2, 12); ctx.stroke();
 ctx.restore();
 }
@@ -443,7 +443,7 @@ box.style.cssText = "position:absolute;top:4px;right:5px;z-index:31;display:flex
 var mk = function (txt, fn) {
 var b = document.createElement("button");
 b.type = "button"; b.textContent = txt;
-b.style.cssText = "height:22px;min-width:24px;padding:0 6px;border-radius:7px;border:1px solid rgba(15,23,42,.18);background:" + PC.btn + ";color:" + PC.text + ";font:700 10px 'Roboto Mono',monospace;cursor:pointer;outline:none;";
+b.style.cssText = "height:22px;min-width:24px;padding:0 6px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:" + PC.btn + ";color:" + PC.text + ";font:700 10px 'Roboto Mono',monospace;cursor:pointer;outline:none;";
 b.onclick = fn;
 box.appendChild(b);
 return b;
