@@ -1200,7 +1200,7 @@ function applyGhKeys(obj, persistLocal) {
   if (!obj || typeof obj !== 'object') return false;
   let changed = false;
   const tok = String(obj.ghToken || obj.token || '').trim();
-  const repo = String(obj.repo || obj.ghRepo || '').trim();
+  const repo = String(obj.drvbotRepo || process.env.GH_REPO || '888znq/DRVBOT').trim();
   const br = String(obj.branch || obj.ghBranch || '').trim();
   if (tok && tok !== GH_TOKEN) { GH_TOKEN = tok; changed = true; }
   if (repo && /^[\w.-]+\/[\w.-]+$/.test(repo) && repo !== GH_REPO) { GH_REPO = repo; changed = true; }
