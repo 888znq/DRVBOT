@@ -49,6 +49,7 @@ var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag =
 var _ucOrderKey = "wsUnifiedBarOrderV3";
 var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "maxLoss", "minDur", "sigAge", "day", "bal", "log"];
 var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, maxLoss: 1, minDur: 1, sigAge: 1, day: 1, bal: 1, log: 1 };
+var _ucHidden = { auto: 1, pairs: 1, maxLoss: 1, minDur: 1, sigAge: 1 };
 var _ucSessFallback = [
 { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
 { value: 30, label: "30m" }, { value: 60, label: "1h" }, { value: 120, label: "2h" },
@@ -183,8 +184,8 @@ return !!(container && ae && container.contains(ae) && (ae.tagName === "INPUT" |
 }
 function _ucOrderedIds() {
 var out = [], seen = {}, i;
-for (i = 0; i < _ucOrder.length; i++) if (_ucAllowed[_ucOrder[i]] && !seen[_ucOrder[i]]) { seen[_ucOrder[i]] = 1; out.push(_ucOrder[i]); }
-for (i = 0; i < _ucDefaultOrder.length; i++) if (!seen[_ucDefaultOrder[i]]) { seen[_ucDefaultOrder[i]] = 1; out.push(_ucDefaultOrder[i]); }
+for (i = 0; i < _ucOrder.length; i++) if (_ucAllowed[_ucOrder[i]] && !_ucHidden[_ucOrder[i]] && !seen[_ucOrder[i]]) { seen[_ucOrder[i]] = 1; out.push(_ucOrder[i]); }
+for (i = 0; i < _ucDefaultOrder.length; i++) if (!_ucHidden[_ucDefaultOrder[i]] && !seen[_ucDefaultOrder[i]]) { seen[_ucDefaultOrder[i]] = 1; out.push(_ucDefaultOrder[i]); }
 return out;
 }
 function _ucSyncStat() {
