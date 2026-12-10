@@ -67,7 +67,7 @@ window._tcFocusPair = fp;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = { text: "#E6EDF5", mute: "#8B98A9", grid: "rgba(255,255,255,.07)", axis: "rgba(255,255,255,.18)", line: "#A855F7", up: "#22C55E", dn: "#FF4D5E", gold: "#FFB020", ink: "#FFFFFF", panel: "rgba(20,26,35,.94)", btn: "#1E2631" };
+var PC = { text: "#E6EDF5", mute: "#8B98A9", grid: "rgba(255,255,255,.07)", axis: "rgba(255,255,255,.18)", line: "#38BDF8", up: "#22C55E", dn: "#FF4D5E", gold: "#FFB020", ink: "#FFFFFF", panel: "rgba(20,26,35,.94)", btn: "#1E2631" };
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -246,7 +246,7 @@ if (q > sr.hx) { sr.hx = q; XY.push(q, sr.hy); }
 if (XY.length < 4) continue;
 if (focus) {
 ag = ctx.createLinearGradient(0, y0, 0, y1);
-ag.addColorStop(0, "rgba(168,85,247,.28)"); ag.addColorStop(0.55, "rgba(168,85,247,.10)"); ag.addColorStop(1, "rgba(168,85,247,0)");
+ag.addColorStop(0, "rgba(56,189,248,.28)"); ag.addColorStop(0.55, "rgba(56,189,248,.10)"); ag.addColorStop(1, "rgba(56,189,248,0)");
 ctx.beginPath(); ctx.moveTo(XY[0], y1);
 for (k = 0; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
 ctx.lineTo(XY[XY.length - 2], y1); ctx.closePath(); ctx.fillStyle = ag; ctx.fill();
