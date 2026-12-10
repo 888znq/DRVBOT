@@ -1,0 +1,1 @@
+{"schemaVer":10,"profiles":{"DRV":{"minC":30,"maxC":30,"scanInt":30,"ssMin":60,"r0Only":false,"autoTrade":true,"stake":1,"maxLoss":0,"minDuration":15,"signalMaxAge":25,"pairs":["1HZ10V","1HZ15V","1HZ25V","1HZ30V","1HZ50V","1HZ75V","1HZ90V","1HZ100V"]}},"updatedAt":1796939189308}

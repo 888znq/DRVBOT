@@ -19,22 +19,77 @@ return '<div class="atpItem"><span>' + hm(r.t / 1000) + '</span><span>' + _esc(g
 }).join("");
 return '<div class="atpCol"><div class="atpTitle" style="color:' + color + '">' + title + ' ' + list.length + '</div>' + items + '</div>';
 }
+function streakHtml(arr) {
+var s = [], cap = 8, i, k, c;
+arr.forEach(function (r) { if (r.status === "WON") s.push("g"); else if (r.status === "LOST") s.push("r"); });
+var n = s.length, runs = [], cnt = { g: [], r: [] }, smp = { g: [], r: [] }, flp = { g: [], r: [] }, tot = { g: 0, r: 0 }, sum = { g: 0, r: 0 };
+for (k = 0; k <= cap; k++) { cnt.g[k] = 0; cnt.r[k] = 0; smp.g[k] = 0; smp.r[k] = 0; flp.g[k] = 0; flp.r[k] = 0; }
+for (i = 0; i < n; i++) {
+if (runs.length && runs[runs.length - 1].c === s[i]) runs[runs.length - 1].n++; else runs.push({ c: s[i], n: 1 });
+}
+runs.forEach(function (q) { cnt[q.c][Math.min(q.n, cap)]++; tot[q.c]++; sum[q.c] += q.n; });
+var rl = 0;
+for (i = 0; i < n - 1; i++) {
+rl = (i > 0 && s[i] === s[i - 1]) ? rl + 1 : 1;
+c = s[i];
+smp[c][Math.min(rl, cap)]++;
+if (s[i + 1] !== c) flp[c][Math.min(rl, cap)]++;
+}
+function pc(cc, kk) {
+var m = smp[cc][kk];
+if (!m) return '<span>-</span>';
+var p = Math.round(100 * flp[cc][kk] / m);
+return '<span' + (p >= 60 && m >= 5 ? ' class="atpBest"' : '') + '>' + p + '% <small>' + flp[cc][kk] + '/' + m + '</small></span>';
+}
+function avg(cc) { return tot[cc] ? (sum[cc] / tot[cc]).toFixed(1) : "0"; }
+var rows = "";
+for (k = 1; k <= cap; k++) {
+rows += '<div class="atpRow"><b>' + (k === cap ? cap + '+' : k) + '</b><span style="color:var(--sig-up)">' + cnt.g[k] + '</span>' + pc("g", k) + '<span style="color:var(--sig-dn)">' + cnt.r[k] + '</span>' + pc("r", k) + '</div>';
+}
+var singles = runs.length ? Math.round(100 * (cnt.g[1] + cnt.r[1]) / runs.length) : 0;
+var hb = {}, hk = [];
+arr.forEach(function (r) {
+if (r.status !== "WON" && r.status !== "LOST") return;
+var key = Math.floor(r.t / 3600000), cc = r.status === "WON" ? "g" : "r", o = hb[key];
+if (!o) { o = hb[key] = { g: 0, r: 0, mg: 0, mr: 0, last: "", run: 0 }; hk.push(key); }
+o[cc]++;
+if (o.last === cc) o.run++; else { o.last = cc; o.run = 1; }
+if (o.run > o["m" + cc]) o["m" + cc] = o.run;
+});
+var hrows = hk.map(function (key) {
+var o = hb[key], t = o.g + o.r;
+return '<div class="atpRow h6"><b>' + hm(key * 3600) + '</b><span style="color:var(--sig-up)">' + o.g + '</span><span style="color:var(--sig-dn)">' + o.r + '</span><span style="color:var(--sig-up)">' + o.mg + '</span><span style="color:var(--sig-dn)">' + o.mr + '</span><span>' + Math.round(100 * o.g / t) + '%</span></div>';
+}).join("");
+return '<div class="atpStreak">' +
+'<div class="atpSub">STREAKS ' + runs.length + ' | AVG LEN G ' + avg("g") + ' R ' + avg("r") + ' | SINGLES ' + singles + '%</div>' +
+'<div class="atpSub">AFTER N IN A ROW, HOW OFTEN THE NEXT TRADE FLIPS (gold = 60%+ with 5+ samples) | ringed dots = 3+ in a row</div>' +
+'<div class="atpRow hd"><b>RUN</b><span>G RUNS</span><span>G\u2192R</span><span>R RUNS</span><span>R\u2192G</span></div>' + rows +
+'<div class="atpSub">HOURLY</div>' +
+'<div class="atpRow h6 hd"><b>HOUR</b><span>G</span><span>R</span><span>MAX G</span><span>MAX R</span><span>WIN</span></div>' + hrows +
+'</div>';
+}
 function dotsHtml(list) {
 var arr = list.slice().sort(function (a, b) { return a.t - b.t; });
 var nW = 0, nL = 0, run = 0, runType = "", maxW = 0, maxL = 0, dots = "";
-arr.forEach(function (r) {
+var hot = [], h0 = 0, h1 = 0, hz = 0;
+for (h0 = 0; h0 < arr.length; h0 = h1) {
+h1 = h0 + 1;
+while (h1 < arr.length && arr[h1].status === arr[h0].status) h1++;
+for (hz = h0; hz < h1; hz++) hot[hz] = (h1 - h0 >= 3 && arr[h0].status !== "OPEN");
+}
+arr.forEach(function (r, ix) {
 var cls = r.status === "WON" ? "g" : (r.status === "LOST" ? "r" : "o");
 if (cls !== "o") {
 if (cls === runType) run++; else { runType = cls; run = 1; }
 if (cls === "g") { nW++; if (run > maxW) maxW = run; } else { nL++; if (run > maxL) maxL = run; }
 }
-dots += '<i class="atDot ' + cls + '" title="' + hm(r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + (cls === "o" ? ' OPEN' : ' ' + money(r.profit)) + '"></i>';
+dots += '<i class="atDot ' + cls + (hot[ix] ? ' hot' : '') + '" title="' + hm(r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + (cls === "o" ? ' OPEN' : ' ' + money(r.profit)) + '"></i>';
 });
 var spanTxt = arr.length ? hm(arr[0].t / 1000) + ' -> LIVE ' + hm(Date.now() / 1000) : '-';
 var runTxt = run ? (runType === "g" ? 'GREEN ' : 'RED ') + run : '-';
 var runColor = runType === "g" ? "var(--sig-up)" : "var(--sig-dn)";
 return '<div class="atpStats"><span style="color:var(--sig-up)">GREEN ' + nW + '</span><span style="color:var(--sig-dn)">RED ' + nL + '</span><span style="color:var(--sig-up)">MAX GREEN ' + maxW + '</span><span style="color:var(--sig-dn)">MAX RED ' + maxL + '</span><span style="color:' + runColor + '">NOW ' + runTxt + '</span></div>' +
-'<div class="atpDots">' + dots + '</div>' +
+'<div class="atpDots">' + dots + '</div>' + streakHtml(arr) +
 '<div class="atpTotal">' + spanTxt + '</div>';
 }
 function renderDay() {
@@ -56,10 +111,10 @@ var html = '<div class="atpHead"><span>DAY ' + hm(day0) + ' - ' + hm(day0 + 8640
 (st.dots ? dotsHtml(seq) : '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>') +
 '<div class="atpTotal" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</div>';
 if (box._h === html) return;
-var tops = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpDots"), function (c) { return c.scrollTop; });
+var tops = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpDots, .atpStreak"), function (c) { return c.scrollTop; });
 box._h = html;
 box.innerHTML = html;
-Array.prototype.forEach.call(box.querySelectorAll(".atpCol, .atpDots"), function (c, i) { c.scrollTop = tops[i] || 0; });
+Array.prototype.forEach.call(box.querySelectorAll(".atpCol, .atpDots, .atpStreak"), function (c, i) { c.scrollTop = tops[i] || 0; });
 }
 window._atDayPnl = function () {
 var from = Math.floor(Date.now() / 86400000) * 86400000, sum = 0;
