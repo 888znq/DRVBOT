@@ -19,28 +19,47 @@ return '<div class="atpItem"><span>' + hm(r.t / 1000) + '</span><span>' + _esc(g
 }).join("");
 return '<div class="atpCol"><div class="atpTitle" style="color:' + color + '">' + title + ' ' + list.length + '</div>' + items + '</div>';
 }
+function dotsHtml(list) {
+var arr = list.slice().sort(function (a, b) { return a.t - b.t; });
+var nW = 0, nL = 0, run = 0, runType = "", maxW = 0, maxL = 0, dots = "";
+arr.forEach(function (r) {
+var cls = r.status === "WON" ? "g" : (r.status === "LOST" ? "r" : "o");
+if (cls !== "o") {
+if (cls === runType) run++; else { runType = cls; run = 1; }
+if (cls === "g") { nW++; if (run > maxW) maxW = run; } else { nL++; if (run > maxL) maxL = run; }
+}
+dots += '<i class="atDot ' + cls + '" title="' + hm(r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + (cls === "o" ? ' OPEN' : ' ' + money(r.profit)) + '"></i>';
+});
+var spanTxt = arr.length ? hm(arr[0].t / 1000) + ' -> LIVE ' + hm(Date.now() / 1000) : '-';
+var runTxt = run ? (runType === "g" ? 'GREEN ' : 'RED ') + run : '-';
+var runColor = runType === "g" ? "var(--sig-up)" : "var(--sig-dn)";
+return '<div class="atpStats"><span style="color:var(--sig-up)">GREEN ' + nW + '</span><span style="color:var(--sig-dn)">RED ' + nL + '</span><span style="color:var(--sig-up)">MAX GREEN ' + maxW + '</span><span style="color:var(--sig-dn)">MAX RED ' + maxL + '</span><span style="color:' + runColor + '">NOW ' + runTxt + '</span></div>' +
+'<div class="atpDots">' + dots + '</div>' +
+'<div class="atpTotal">' + spanTxt + '</div>';
+}
 function renderDay() {
 var box = document.getElementById("atDay");
 if (!box || box.style.display !== "flex") return;
 var day0 = Math.floor(Date.now() / 86400000) * 86400;
-var won = [], lost = [], open = 0, total = 0;
+var won = [], lost = [], open = 0, total = 0, seq = [];
 st.trades.forEach(function (r) {
 if (r.t < day0 * 1000) return;
 if (r.status === "OPEN") open++;
+if (r.status === "WON" || r.status === "LOST" || r.status === "OPEN") seq.push(r);
 if (r.status !== "WON" && r.status !== "LOST") return;
 total += r.profit;
 (r.status === "WON" ? won : lost).push(r);
 });
 var totalColor = total < 0 ? "var(--sig-dn)" : (total > 0 ? "var(--sig-up)" : "#FFFFFF");
 var html = '<div class="atpHead"><span>DAY ' + hm(day0) + ' - ' + hm(day0 + 86400) + (open ? ' | OPEN ' + open : '') + '</span>' +
-'<button type="button" class="atpNav" data-close="1" title="Close">\u2715</button></div>' +
-'<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>' +
+'<span><button type="button" class="atpNav wide" data-dots="1" title="Toggle red/green dots in sequence">' + (st.dots ? 'LIST' : 'DOTS') + '</button> <button type="button" class="atpNav" data-close="1" title="Close">\u2715</button></span></div>' +
+(st.dots ? dotsHtml(seq) : '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>') +
 '<div class="atpTotal" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</div>';
 if (box._h === html) return;
-var tops = Array.prototype.map.call(box.querySelectorAll(".atpCol"), function (c) { return c.scrollTop; });
+var tops = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpDots"), function (c) { return c.scrollTop; });
 box._h = html;
 box.innerHTML = html;
-Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = tops[i] || 0; });
+Array.prototype.forEach.call(box.querySelectorAll(".atpCol, .atpDots"), function (c, i) { c.scrollTop = tops[i] || 0; });
 }
 window._atDayPnl = function () {
 var from = Math.floor(Date.now() / 86400000) * 86400000, sum = 0;
@@ -57,7 +76,10 @@ if (!host) return;
 box = document.createElement("div");
 box.id = "atDay";
 box.addEventListener("click", function (ev) {
-if (ev.target && ev.target.closest && ev.target.closest("button[data-close]")) box.style.display = "none";
+var tg = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+if (!tg) return;
+if (tg.getAttribute("data-close")) { box.style.display = "none"; return; }
+if (tg.getAttribute("data-dots")) { st.dots = !st.dots; renderDay(); }
 });
 host.appendChild(box);
 }
