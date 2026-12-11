@@ -162,7 +162,7 @@ _brkSt.mode = "TRACK";
 _brkSt.lockEnd = 0;
 _brkSt.preKey = "";
 }
-for (i = 0; i < rows.length; i++) {
+for (i = 0; i < rows.length && i < 1; i++) {
 x = rows[i];
 if (!x || !x.pair) continue;
 if (x.pk === "FIRED") {

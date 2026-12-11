@@ -95,7 +95,8 @@ exports.create = function ({ pairs, log, settings, data }) {
     }
     if (!res || now < lockEnd) return;
     let best = null;
-    for (const x of res.pairBest.slice().sort(ctx._lsPbRank)) {
+    const topRow = res.pairBest.slice().sort(ctx._lsPbRank).slice(0, 1);
+    for (const x of topRow) {
       if (!c.pairs.includes(x.pair)) continue;
       const pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
