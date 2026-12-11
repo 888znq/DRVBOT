@@ -92,6 +92,52 @@ return '<div class="atpStats"><span style="color:var(--sig-up)">GREEN ' + nW + '
 '<div class="atpDots">' + dots + '</div>' + streakHtml(arr) +
 '<div class="atpTotal">' + spanTxt + '</div>';
 }
+function pairDotsHtml(list) {
+var by = {}, order = [], out = "";
+function modeOf(h) {
+var k, bl = 0, bc = 0;
+for (k in h) { if (h[k] > bc || (h[k] === bc && +k < bl)) { bc = h[k]; bl = +k; } }
+return bc ? bl + " (" + bc + "x)" : "-";
+}
+function histOf(h) {
+var ks = Object.keys(h).map(Number).sort(function (a, b) { return a - b; });
+return ks.length ? ks.map(function (k) { return k + "\u00D7" + h[k]; }).join("  ") : "-";
+}
+(list || []).forEach(function (r) {
+if (r.status !== "WON" && r.status !== "LOST") return;
+var k = String(r.sym || "-");
+if (!by[k]) by[k] = [];
+by[k].push(r);
+});
+(window._drvPairs || []).forEach(function (p) { if (by[p]) order.push(p); });
+Object.keys(by).forEach(function (p) { if (order.indexOf(p) < 0) order.push(p); });
+if (!order.length) return '<div class="atpPB"><div class="atpSub">NO COMPLETED TRADES</div></div>';
+order.forEach(function (p) {
+var arr = by[p].slice().sort(function (a, b) { return a.t - b.t; });
+var runs = [], nW = 0, nL = 0, mx = { g: 0, r: 0 }, hist = { g: {}, r: {} }, dots = "", ix = 0, last;
+arr.forEach(function (r) {
+var c = r.status === "WON" ? "g" : "r";
+if (c === "g") nW++; else nL++;
+if (runs.length && runs[runs.length - 1].c === c) runs[runs.length - 1].n++; else runs.push({ c: c, n: 1 });
+});
+runs.forEach(function (q) {
+var z, r;
+if (q.n > mx[q.c]) mx[q.c] = q.n;
+hist[q.c][q.n] = (hist[q.c][q.n] || 0) + 1;
+for (z = 0; z < q.n; z++, ix++) {
+r = arr[ix];
+dots += '<i class="atDot ' + q.c + (q.n >= 3 ? ' hot' : '') + '" title="' + hm(r.t / 1000) + ' ' + money(r.profit) + ' | ' + (q.c === "g" ? 'GREEN' : 'RED') + ' ' + (z + 1) + '/' + q.n + '"></i>';
+}
+});
+last = runs[runs.length - 1];
+out += '<div class="atpPBk"><div class="atpPBh"><b>' + _esc(getPairDisplayName(p)) + '</b><span>' + arr.length + ' TRADES | ' + runs.length + ' STREAKS</span><span><span style="color:var(--sig-up)">G ' + nW + '</span> <span style="color:var(--sig-dn)">R ' + nL + '</span> ' + Math.round(100 * nW / arr.length) + '% WIN</span></div>' +
+'<div class="atpPBd">' + dots + '</div>' +
+'<div class="atpPBs"><span style="color:var(--sig-up)">MAX G ' + mx.g + '</span><span style="color:var(--sig-dn)">MAX R ' + mx.r + '</span><span style="color:' + (last.c === "g" ? "var(--sig-up)" : "var(--sig-dn)") + '">NOW ' + (last.c === "g" ? "G " : "R ") + last.n + '</span><span style="color:var(--sig-up)">COMMON G ' + modeOf(hist.g) + '</span><span style="color:var(--sig-dn)">COMMON R ' + modeOf(hist.r) + '</span></div>' +
+'<div class="atpPBs"><span style="color:var(--sig-up)">G RUNS ' + histOf(hist.g) + '</span></div>' +
+'<div class="atpPBs"><span style="color:var(--sig-dn)">R RUNS ' + histOf(hist.r) + '</span></div></div>';
+});
+return '<div class="atpPB"><div class="atpSub">PER PAIR | 1 DOT = 1 COMPLETED TRADE, OLDEST FIRST | RINGED = 3+ IN A ROW | RUNS = LENGTH\u00D7COUNT</div>' + out + '</div>';
+}
 function renderDay() {
 var box = document.getElementById("atDay");
 if (!box || box.style.display !== "flex") return;
@@ -108,13 +154,13 @@ total += r.profit;
 var totalColor = total < 0 ? "var(--sig-dn)" : (total > 0 ? "var(--sig-up)" : "#FFFFFF");
 var html = '<div class="atpHead"><span>DAY ' + hm(day0) + ' - ' + hm(day0 + 86400) + (open ? ' | OPEN ' + open : '') + '</span>' +
 '<span><button type="button" class="atpNav wide" data-dots="1" title="Toggle red/green dots in sequence">' + (st.dots ? 'LIST' : 'DOTS') + '</button> <button type="button" class="atpNav" data-close="1" title="Close">\u2715</button></span></div>' +
-(st.dots ? dotsHtml(seq) : '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>') +
+(st.dots ? pairDotsHtml(seq) : '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>') +
 '<div class="atpTotal" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</div>';
 if (box._h === html) return;
-var tops = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpDots, .atpStreak"), function (c) { return c.scrollTop; });
+var tops = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpDots, .atpStreak, .atpPB"), function (c) { return c.scrollTop; });
 box._h = html;
 box.innerHTML = html;
-Array.prototype.forEach.call(box.querySelectorAll(".atpCol, .atpDots, .atpStreak"), function (c, i) { c.scrollTop = tops[i] || 0; });
+Array.prototype.forEach.call(box.querySelectorAll(".atpCol, .atpDots, .atpStreak, .atpPB"), function (c, i) { c.scrollTop = tops[i] || 0; });
 }
 window._atDayPnl = function () {
 var from = Math.floor(Date.now() / 86400000) * 86400000, sum = 0;
@@ -170,10 +216,11 @@ var bounds = _ssBounds(sess), day0 = day * 86400;
 box._sess = sess;
 box._cur = cur;
 box._day = day;
-var won = [], lost = [], open = 0, total = 0;
+var won = [], lost = [], open = 0, total = 0, seq = [];
 st.trades.forEach(function (r) {
 if (sessKey(Math.floor(r.t / 1000)) !== key) return;
 if (r.status === "OPEN") open++;
+if (r.status === "WON" || r.status === "LOST") seq.push(r);
 if (r.status !== "WON" && r.status !== "LOST") return;
 total += r.profit;
 (r.status === "WON" ? won : lost).push(r);
@@ -181,14 +228,21 @@ total += r.profit;
 var totalColor = total < 0 ? "var(--sig-dn)" : (total > 0 ? "var(--sig-up)" : "#FFFFFF");
 var html = '<div class="atpHead"><button type="button" class="atpNav" data-nav="-1" title="Previous Session"' + (sess <= 1 ? ' disabled' : '') + '>\u25C0\uFE0E</button>' +
 '<span>S' + sess + ' ' + hm(day0 + bounds.a) + ' - ' + hm(day0 + bounds.b - 1) + (open ? ' | OPEN ' + open : '') + '</span>' +
-'<button type="button" class="atpNav" data-nav="1" title="Next Session"' + (sess >= cur ? ' disabled' : '') + '>\u25B6\uFE0E</button></div>' +
-'<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>' +
+'<span><button type="button" class="atpNav wide" data-sdots="1" title="Toggle per-pair red/green dots for this session">' + (st.sdots ? 'LIST' : 'DOTS') + '</button> <button type="button" class="atpNav" data-nav="1" title="Next Session"' + (sess >= cur ? ' disabled' : '') + '>\u25B6\uFE0E</button></span></div>' +
+(st.sdots ? pairDotsHtml(seq) : '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>') +
 '<div class="atpTotal" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</div>';
-if (box._h !== html) { box._h = html; box.innerHTML = html; }
+if (box._h !== html) {
+var pt = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpPB"), function (c) { return c.scrollTop; });
+box._h = html;
+box.innerHTML = html;
+Array.prototype.forEach.call(box.querySelectorAll(".atpCol, .atpPB"), function (c, i) { c.scrollTop = pt[i] || 0; });
+}
 }
 setInterval(renderPanel, 1000);
 var navBox = document.getElementById("atPanel");
 if (navBox) navBox.addEventListener("click", function (ev) {
+var sd = ev.target && ev.target.closest ? ev.target.closest("button[data-sdots]") : null;
+if (sd) { st.sdots = !st.sdots; renderPanel(); return; }
 var b = ev.target && ev.target.closest ? ev.target.closest("button[data-nav]") : null;
 if (!b || b.disabled) return;
 var next = Math.max(1, Math.min(navBox._cur, navBox._sess + Number(b.getAttribute("data-nav"))));

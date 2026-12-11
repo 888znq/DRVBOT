@@ -42,11 +42,14 @@ exports.create = function ({ pairs, log, settings, data }) {
       live: Number(c.profit || 0), profit, status: over ? (profit > 0 ? "WON" : "LOST") : "OPEN"
     });
   }
-  function history() {
-    send({ profit_table: 1, description: 1, limit: 500, date_from: String(day0()) }, m => {
+  function history(off) {
+    var skip = off || 0;
+    send({ profit_table: 1, description: 1, sort: "DESC", limit: 500, offset: skip, date_from: String(day0()) }, m => {
       if (!m.profit_table) return;
-      for (const x of m.profit_table.transactions || []) track(Object.assign({ is_sold: 1, profit: x.sell_price - x.buy_price }, x));
+      var list = m.profit_table.transactions || [];
+      for (const x of list) track(Object.assign({ is_sold: 1, profit: x.sell_price - x.buy_price }, x));
       loaded = true;
+      if (list.length === 500) history(skip + 500);
     });
   }
   async function connect() {
