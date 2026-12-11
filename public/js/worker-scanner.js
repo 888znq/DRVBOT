@@ -219,7 +219,8 @@ return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsP
 }
 function _lsPush(j) {
 if (!j || !j.scan) return;
-var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [];
+var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), hasSrv = Object.prototype.hasOwnProperty.call(sc0, "srv"), r = hasSrv ? sc0.srv : _ls.res, pb = [], bx = [];
+if (hasSrv && r) { _ls.res = r; _ls.rsig = r.rsig; _ls.sess = r.sess; _ls.ms = +r.ms || 0; }
 var ageOf = function (x, extra) {
 var pl = null, pkV = null, etaV = null, blV = null, beV = null, msV = false, cV = +x.c || 0;
 try { pl = (x && x.pair && cV > 0) ? _champPlan(x) : null; } catch (ePl) { pl = null; }
@@ -315,6 +316,7 @@ ws[wi].postMessage({ id: rid, pairs: grp[wi], dayEpoch: currentStartTsUtc, minC:
 }
 function _lsTick() {
 var sc = srvState.scan || {}, nowS, rs, ss, bf;
+if (Object.prototype.hasOwnProperty.call(sc, "srv")) return;
 if (_ls.pending) {
 if (Date.now() - _ls.t0 > 240000) { _lsKill(); _ls.parts = null; _ls.pending = false; }
 return;

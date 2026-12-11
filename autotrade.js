@@ -72,7 +72,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     } catch (e) { log("TRADE_AUTH", e.message); setTimeout(connect, 10000); }
   }
   function buy(x, dur) {
-    if (!on() || busy || !loaded || open() || limit() || dur < Number(cfg().minDuration)) return;
+    if (!on() || busy || !loaded || open() || limit() || dur < Number(cfg().minDuration)) return false;
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
     busy = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy = false;
@@ -81,13 +81,14 @@ exports.create = function ({ pairs, log, settings, data }) {
       send({ proposal_open_contract: 1, contract_id: m.buy.contract_id, subscribe: 1 });
       log("BUY", `${x.pair} ${type} ${amt} for ${dur}s`);
     });
+    return busy;
   }
   function tick() {
     const d = data(), c = settings.getValues(), now = Math.floor(Date.now() / 1000);
     ctx.currentStartTsUtc = d.day; ctx._ssMin = Number(c.ssMin);
     for (const p of pairs) { ctx.allPairData[p] = { prices: d.dayTicks[p] }; ctx._preRoll[p] = { ts: d.day, a: d.preTicks[p] }; }
     const sess = ctx._lsSess(now, Number(c.ssMin));
-    const rsig = [c.minC, c.maxC, c.ssMin, c.r0Only ? 1 : 0, d.day].join("|"), key = rsig + "|" + sess;
+    const rsig = [c.minC, c.maxC, c.ssMin, c.r0Only ? 1 : 0, d.day].join("|"), key = rsig + "|" + sess + "|" + d.ready.length;
     if (d.ready.length && (key !== sig || now >= nextScan)) {
       sig = key; res = null; nextScan = now + Math.max(5, Number(c.scanInt) || 30);
       const n = Math.min(86400, now - d.day + 1);
@@ -101,14 +102,14 @@ exports.create = function ({ pairs, log, settings, data }) {
       if (!pl || pl.kind !== "FIRED") continue;
       const boxEnd = pl.idx + Number(x.c), start = d.day + pl.idx, left = boxEnd - pl.nowSec;
       const id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
-      if (now - start > Number(c.signalMaxAge) || now < start - 2 || !(left > 0) || done.has(id)) continue;
+      if (now - start > Number(c.signalMaxAge) || now < start - 2 || !(left > 0) || left < Number(c.minDuration) || done.has(id)) continue;
       if (!best || start > best.start) best = { x, start, left, id };
     }
     if (!best) return;
+    if (!buy(best.x, Math.floor(best.left))) return;
     done.add(best.id); if (done.size > 300) done.delete(done.values().next().value);
     lockEnd = best.start + Number(best.x.c);
     log("SIGNAL", best.id);
-    buy(best.x, Math.floor(best.left));
   }
   return {
     start() {
@@ -118,6 +119,8 @@ exports.create = function ({ pairs, log, settings, data }) {
       setInterval(history, 60000);
     },
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
+    rescan() { nextScan = 0; },
+    scanView() { return res ? { dayEpoch: res.dayEpoch, sess: res.sess, rsig: res.rsig, scanned: res.scanned, ms: res.ms, nextAt: nextScan, pairBest: res.pairBest, best: res.best } : null; },
     view: () => ({ bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t) })
   };
 };

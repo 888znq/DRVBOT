@@ -339,7 +339,7 @@ return;
 }
 if (act === "bal") { if (window._atBalClick) window._atBalClick(); return; }
 if (act === "pairs") { _ucPairsToggle(); return; }
-if (act === "log") { _ls.nextAt = 0; _lsTick(); }
+if (act === "log") { try { srvControl({ action: "rescan" }); } catch (e) {} _ls.nextAt = 0; _lsTick(); }
 });
 }
 function _ucPairsField() { var f = _lpFindField("pairs"); return f && Array.isArray(f.options) && f.options.length ? f.options : (ALL_PAIRS || []); }

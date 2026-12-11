@@ -78,7 +78,10 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       return await settings.apply(patch, { source: "control" });
     }
     if (action === "reset_settings") return await settings.reset({ source: "control" });
-    if (action === "rescan") return { ok: true };
+    if (action === "rescan") {
+      if (trader && typeof trader.rescan === "function") trader.rescan();
+      return { ok: true };
+    }
     return { ok: false, error: "Unknown action" };
   }
 
@@ -166,7 +169,8 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
           scanInt: cfg.scanInt,
           ssMin: cfg.ssMin,
           ssSel: ssDefSel(syncNow, cfg.ssMin),
-          r0Only: !!cfg.r0Only
+          r0Only: !!cfg.r0Only,
+          srv: (trader && typeof trader.scanView === "function") ? trader.scanView() : null
         },
         settings: cfg,
         settingsVersion: sv,

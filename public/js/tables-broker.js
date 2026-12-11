@@ -156,6 +156,7 @@ _brkPost({ trinityOS_pair: clean });
 function _brkAuto(rows) {
 if (!Array.isArray(rows) || !rows.length) return;
 var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id, ae, fx = null, fxBs = 0, fxId = "", nx = null, nxEta = Infinity;
+var tp = _lpSettingVal("pairs"), maxAge = +_lpSettingVal("signalMaxAge") || BRK_FRESH, minDur = +_lpSettingVal("minDuration") || 0;
 if (_brkSt.mode === "LOCK") {
 if (nowS < _brkSt.lockEnd) return;
 _brkSt.mode = "TRACK";
@@ -165,12 +166,13 @@ _brkSt.preKey = "";
 for (i = 0; i < rows.length; i++) {
 x = rows[i];
 if (!x || !x.pair) continue;
+if (Array.isArray(tp) && tp.length && tp.indexOf(x.pair) < 0) continue;
 if (x.pk === "FIRED") {
 bs = _brkBoxStart(x);
 if (bs === null) continue;
-if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
+if (nowS - bs > maxAge || nowS < bs - 2) continue;
 lf = _sigBoxLeft(x);
-if (lf === null || !(lf > 0)) continue;
+if (lf === null || !(lf > 0) || Math.floor(lf) < minDur) continue;
 id = _sigKey(x) + "|" + bs;
 if (_brkDone[id]) continue;
 if (!fx || bs > fxBs) { fx = x; fxBs = bs; fxId = id; }
