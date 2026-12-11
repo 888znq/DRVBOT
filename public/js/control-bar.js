@@ -47,8 +47,8 @@ setInterval(yi, 700);
 (function () {
 var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag = null, _ucSuppressClickUntil = 0;
 var _ucOrderKey = "wsUnifiedBarOrderV3";
-var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "maxLoss", "minDur", "sigAge", "day", "bal", "log"];
-var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, maxLoss: 1, minDur: 1, sigAge: 1, day: 1, bal: 1, log: 1 };
+var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "maxLoss", "minDur", "sigAge", "bal", "log"];
+var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, maxLoss: 1, minDur: 1, sigAge: 1, bal: 1, log: 1 };
 var _ucHidden = { auto: 1, pairs: 1, maxLoss: 1, minDur: 1, sigAge: 1 };
 var _ucSessFallback = [
 { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
@@ -230,9 +230,13 @@ var minDur = Number(_lpSettingVal("minDuration")) || 0;
 var sigAge = Number(_lpSettingVal("signalMaxAge")) || 0;
 var pairsArr = _lpSettingVal("pairs");
 if (!Array.isArray(pairsArr)) pairsArr = [];
-var dayP = window._atDayPnl ? window._atDayPnl() : 0;
-var dayTxt = (dayP > 0 ? "+" : "") + dayP.toFixed(2) + " $";
-var dayColor = dayP > 0 ? "var(--sig-up)" : (dayP < 0 ? "var(--sig-dn)" : "#FFFFFF");
+var balHtml = _esc(bl);
+var bi = window._atBalInfo ? window._atBalInfo() : null;
+if (bi) {
+var sfx = bi.cur === "USD" ? "$" : " " + bi.cur;
+var dcol = bi.pnl > 0 ? "var(--sig-up)" : (bi.pnl < 0 ? "var(--sig-dn)" : "#FFFFFF");
+balHtml = '<span style="color:var(--warn)">' + bi.start.toFixed(2) + sfx + '</span><span style="color:' + dcol + '">' + (bi.pnl < 0 ? "-" : "+") + Math.abs(bi.pnl).toFixed(2) + sfx + '</span>';
+}
 var itemMap = {
 minC: '<button type="button" class="ucBtn' + (_ucErrKey === "minC" ? " ucErr" : "") + '" data-uc-id="minC" data-uc-key="minC" title="Click: Edit Min Cycle | Hold: Move">C' + minC + '</button>',
 maxC: '<button type="button" class="ucBtn' + (_ucErrKey === "maxC" ? " ucErr" : "") + '" data-uc-id="maxC" data-uc-key="maxC" title="Click: Edit Max Cycle | Hold: Move">C' + maxC + '</button>',
@@ -245,12 +249,11 @@ pairs: '<button type="button" class="ucBtn" data-uc-id="pairs" data-uc-act="pair
 maxLoss: '<button type="button" class="ucBtn' + (_ucErrKey === "maxLoss" ? " ucErr" : "") + '" data-uc-id="maxLoss" data-uc-key="maxLoss" title="Click: Edit Daily Loss Limit, 0 = no limit | Hold: Move">' + (maxLoss > 0 ? "L" + _ucNum(maxLoss) + "$" : "L OFF") + '</button>',
 minDur: '<button type="button" class="ucBtn' + (_ucErrKey === "minDuration" ? " ucErr" : "") + '" data-uc-id="minDur" data-uc-key="minDuration" title="Click: Edit Min Trade Duration (seconds left) | Hold: Move">D' + minDur + 's</button>',
 sigAge: '<button type="button" class="ucBtn' + (_ucErrKey === "signalMaxAge" ? " ucErr" : "") + '" data-uc-id="sigAge" data-uc-key="signalMaxAge" title="Click: Edit Signal Max Age (seconds) | Hold: Move">A' + sigAge + 's</button>',
-day: '<button type="button" class="ucBtn ucDay" data-uc-id="day" data-uc-act="day" style="color:' + dayColor + '" title="Click: Full Day Breakdown | Hold: Move">' + dayTxt + '</button>',
-bal: '<button type="button" class="ucBtn" data-uc-id="bal" data-uc-act="bal" title="Click: Deriv Balance | Hold: Move">' + _esc(bl) + '</button>',
+bal: '<button type="button" class="ucBtn ucBal" data-uc-id="bal" data-uc-act="bal" title="Start balance (yellow) and profit or loss since the daily reset | Hold: Move">' + balHtml + '</button>',
 log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>'
 };
 var ordered = _ucOrderedIds();
-var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + bl + "|" + amtV + "|" + dayTxt + "|" + (autoOn ? 1 : 0) + "|" + maxLoss + "|" + minDur + "|" + sigAge + "|" + pairsArr.join(",");
+var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + balHtml + "|" + amtV + "|" + (autoOn ? 1 : 0) + "|" + maxLoss + "|" + minDur + "|" + sigAge + "|" + pairsArr.join(",");
 if (structSig !== _ucSig) {
 _ucSig = structSig;
 pillEl.innerHTML = ordered.map(function (id) { return itemMap[id]; }).join("");
@@ -335,7 +338,6 @@ srvControl({ action: "set_settings", patch: patch });
 return;
 }
 if (act === "bal") { if (window._atBalClick) window._atBalClick(); return; }
-if (act === "day") { if (window._atDayToggle) window._atDayToggle(); return; }
 if (act === "pairs") { _ucPairsToggle(); return; }
 if (act === "log") { _ls.nextAt = 0; _lsTick(); }
 });
