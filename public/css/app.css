@@ -99,6 +99,10 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .atpPBk{flex-direction:row;align-items:flex-start;gap:6px;padding:4px 6px;}
 .atpPBn{flex:0 0 44px;font-size:9px;line-height:10px;color:rgba(255,255,255,.85);}
 .atpPBk .atpPBd{flex:1 1 auto;min-width:0;padding:0;}
+.atpPB .atpPBk{flex:1 1 auto;align-items:center;padding:6px 8px;}
+.atpPB .atpPBn{flex:0 0 52px;font-size:10px;line-height:12px;}
+.atpPB .atpPBd{align-content:center;gap:5px;}
+.atpPB .atDot{width:12px;height:12px;}
 .atpStreak{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:2px;padding:4px;background:var(--surf);border-radius:8px;}
 .atpStreak::-webkit-scrollbar{display:none;}
 .atpSub{flex:0 0 auto;padding:5px 4px 3px;text-align:center;font-size:9px;color:rgba(255,255,255,.6);white-space:normal;}
