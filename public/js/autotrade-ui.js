@@ -114,29 +114,21 @@ Object.keys(by).forEach(function (p) { if (order.indexOf(p) < 0) order.push(p); 
 if (!order.length) return '<div class="atpPB"><div class="atpSub">NO COMPLETED TRADES</div></div>';
 order.forEach(function (p) {
 var arr = by[p].slice().sort(function (a, b) { return a.t - b.t; });
-var runs = [], nW = 0, nL = 0, mx = { g: 0, r: 0 }, hist = { g: {}, r: {} }, dots = "", ix = 0, last;
+var runs = [], dots = "", ix = 0;
 arr.forEach(function (r) {
 var c = r.status === "WON" ? "g" : "r";
-if (c === "g") nW++; else nL++;
 if (runs.length && runs[runs.length - 1].c === c) runs[runs.length - 1].n++; else runs.push({ c: c, n: 1 });
 });
 runs.forEach(function (q) {
 var z, r;
-if (q.n > mx[q.c]) mx[q.c] = q.n;
-hist[q.c][q.n] = (hist[q.c][q.n] || 0) + 1;
 for (z = 0; z < q.n; z++, ix++) {
 r = arr[ix];
-dots += '<i class="atDot ' + q.c + (q.n >= 3 ? ' hot' : '') + '" title="' + hm(r.t / 1000) + ' ' + money(r.profit) + ' | ' + (q.c === "g" ? 'GREEN' : 'RED') + ' ' + (z + 1) + '/' + q.n + '"></i>';
+dots += '<i class="atDot ' + q.c + (q.n >= 3 ? ' hot' : '') + '" title="' + hm(r.t / 1000) + ' ' + money(r.profit) + '"></i>';
 }
 });
-last = runs[runs.length - 1];
-out += '<div class="atpPBk"><div class="atpPBh"><b>' + _esc(getPairDisplayName(p)) + '</b><span>' + arr.length + ' TRADES | ' + runs.length + ' STREAKS</span><span><span style="color:var(--sig-up)">G ' + nW + '</span> <span style="color:var(--sig-dn)">R ' + nL + '</span> ' + Math.round(100 * nW / arr.length) + '% WIN</span></div>' +
-'<div class="atpPBd">' + dots + '</div>' +
-'<div class="atpPBs"><span style="color:var(--sig-up)">MAX G ' + mx.g + '</span><span style="color:var(--sig-dn)">MAX R ' + mx.r + '</span><span style="color:' + (last.c === "g" ? "var(--sig-up)" : "var(--sig-dn)") + '">NOW ' + (last.c === "g" ? "G " : "R ") + last.n + '</span><span style="color:var(--sig-up)">COMMON G ' + modeOf(hist.g) + '</span><span style="color:var(--sig-dn)">COMMON R ' + modeOf(hist.r) + '</span></div>' +
-'<div class="atpPBs"><span style="color:var(--sig-up)">G RUNS ' + histOf(hist.g) + '</span></div>' +
-'<div class="atpPBs"><span style="color:var(--sig-dn)">R RUNS ' + histOf(hist.r) + '</span></div></div>';
+out += '<div class="atpPBk"><b class="atpPBn">' + _esc(getPairDisplayName(p)) + '</b><div class="atpPBd">' + dots + '</div></div>';
 });
-return '<div class="atpPB"><div class="atpSub">PER PAIR | 1 DOT = 1 COMPLETED TRADE, OLDEST FIRST | RINGED = 3+ IN A ROW | RUNS = LENGTH\u00D7COUNT</div>' + out + '</div>';
+return '<div class="atpPB">' + out + '</div>';
 }
 function renderDay() {
 var box = document.getElementById("atDay");
