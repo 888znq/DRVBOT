@@ -219,8 +219,7 @@ return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsP
 }
 function _lsPush(j) {
 if (!j || !j.scan) return;
-var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), hasSrv = Object.prototype.hasOwnProperty.call(sc0, "srv"), r = hasSrv ? sc0.srv : _ls.res, pb = [], bx = [];
-if (hasSrv && r) { _ls.res = r; _ls.rsig = r.rsig; _ls.sess = r.sess; _ls.ms = +r.ms || 0; }
+var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [];
 var ageOf = function (x, extra) {
 var pl = null, pkV = null, etaV = null, blV = null, beV = null, msV = false, cV = +x.c || 0;
 try { pl = (x && x.pair && cV > 0) ? _champPlan(x) : null; } catch (ePl) { pl = null; }
@@ -242,53 +241,6 @@ countdownSec: Math.max(0, Math.ceil((_ls.nextAt - Date.now()) / 1000)),
 lastDurationMs: _ls.ms || 0,
 ssSel: _lsSess(nowS, +sc0.ssMin)
 });
-try { _parCheck(j); } catch (ePar) {}
-}
-function _parHash(s) {
-var x = 5381, i;
-for (i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0;
-return (x >>> 0).toString(36);
-}
-var _par = { ok: true, issues: [], bad: {}, healAt: 0, tickAt: 0, eh: undefined };
-window._par = _par;
-function _parCheck(j) {
-var sc = j && j.scan, st = j && j.settings, pr = sc ? sc.par : null, srv = sc ? sc.srv : null;
-var nowMs = Date.now(), nowS = (j && j.sync && +j.sync.nowSec) || Math.floor(nowMs / 1000);
-var live = {}, is = [], ks = ["minC", "maxC", "ssMin", "scanInt", "signalMaxAge", "minDuration"], i, k, u, lk, pl, pm;
-if (!sc || !st || !pr) { _par.ok = true; _par.issues = []; _par.bad = {}; return; }
-u = pr.used; lk = pr.lock;
-if (u) {
-for (i = 0; i < ks.length; i++) { if (+u[ks[i]] !== +st[ks[i]]) live["cfg" + ks[i]] = "SERVER " + ks[i].toUpperCase() + " " + u[ks[i]] + " VS BAR " + st[ks[i]]; }
-if (!!u.r0Only !== !!st.r0Only) live.cfgR0 = "SERVER R0 DIFFERS";
-if (!!u.auto !== !!st.autoTrade) live.cfgAuto = "SERVER AUTO DIFFERS";
-if (JSON.stringify(u.pairs || []) !== JSON.stringify(st.pairs || [])) live.cfgPairs = "SERVER TRADE PAIRS DIFFER";
-}
-if (srv) {
-if (srv.rsig !== _lsRsig(sc, currentStartTsUtc)) live.rsig = "SCAN CONFIG DIFFERS";
-if (+srv.sess !== _lsSess(nowS, +sc.ssMin)) live.sess = "SESSION DIFFERS";
-if (srv.dayEpoch && j.dayEpoch && +srv.dayEpoch !== +j.dayEpoch) live.day = "DAY DIFFERS";
-}
-if (_par.eh === undefined) {
-try { _par.eh = _parHash((_lsWorkerMain.toString() + _champPlan.toString()).replace(/\s+/g, "")); } catch (eH) { _par.eh = ""; }
-}
-if (_par.eh && pr.eng && _par.eh !== pr.eng) live.eng = "ENGINE CODE DIFFERS (engine.js vs page)";
-if (lk && lk.sig && lk.end > nowS) {
-pl = null;
-try { pl = _champPlan(lk.sig); } catch (eP) { pl = null; }
-if (!pl || pl.kind !== "FIRED" || currentStartTsUtc + pl.idx !== lk.start) live.tick = "TICK DATA DIFFERS";
-}
-for (i = 0; i < (pr.issues || []).length; i++) live["srv" + i] = pr.issues[i];
-for (k in live) { if (!_par.bad[k]) _par.bad[k] = nowMs; }
-for (k in _par.bad) { if (!live[k]) delete _par.bad[k]; }
-for (k in _par.bad) { if (nowMs - _par.bad[k] >= 4000) is.push(live[k]); }
-_par.issues = is;
-_par.ok = !is.length;
-if (!_par.ok && nowMs - _par.healAt > 15000) {
-_par.healAt = nowMs;
-try { pm = srvControl({ action: "rescan" }); if (pm && pm.catch) pm.catch(function () {}); } catch (eR) {}
-if (_par.bad.tick && nowMs - _par.bad.tick >= 4000 && nowMs - _par.tickAt > 60000) { _par.tickAt = nowMs; _srvSeq = 0; _srvBoot = ""; syncBatchTicks(); }
-}
-if (lk && window._brkSyncSrv) { try { window._brkSyncSrv(lk); } catch (eL) {} }
 }
 function _lsOnMsg(e) {
 var m = e.data || {}, rq = _ls.req || {}, sc = srvState.scan || {};
@@ -363,7 +315,6 @@ ws[wi].postMessage({ id: rid, pairs: grp[wi], dayEpoch: currentStartTsUtc, minC:
 }
 function _lsTick() {
 var sc = srvState.scan || {}, nowS, rs, ss, bf;
-if (Object.prototype.hasOwnProperty.call(sc, "srv")) return;
 if (_ls.pending) {
 if (Date.now() - _ls.t0 > 240000) { _lsKill(); _ls.parts = null; _ls.pending = false; }
 return;

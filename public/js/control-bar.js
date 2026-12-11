@@ -194,11 +194,10 @@ var total = +sy.totalPairs || ALL_PAIRS.length || 29;
 var nS = typeof sy.syncedCount === "number" ? sy.syncedCount : 0;
 var ws = !!srvState.wsConnected;
 var allOk = typeof sy.allSynced === "boolean" ? sy.allSynced : (total > 0 && nS === total && !bf.active);
-var par = window._par, parBad = !!(par && !par.ok);
 return {
-txt: "SYNC " + nS + "/" + total + (parBad ? " !" : ""),
-cls: !ws ? "lgSyncDown" : ((allOk && !parBad) ? "lgSyncOk" : "lgSyncWarn"),
-title: "Click: Rescan Now | Live Synced: " + nS + "/" + total + " (" + (allOk ? "ALL LIVE" : (ws ? "SYNCING" : "WS DOWN")) + ") | " + (parBad ? "PARITY: " + par.issues.join("; ") : "PARITY OK") + " | Hold: Move"
+txt: "SYNC " + nS + "/" + total,
+cls: !ws ? "lgSyncDown" : (allOk ? "lgSyncOk" : "lgSyncWarn"),
+title: "Click: Rescan Now | Live Synced: " + nS + "/" + total + " (" + (allOk ? "ALL LIVE" : (ws ? "SYNCING" : "WS DOWN")) + ") | Hold: Move"
 };
 }
 function _ucApplyLogBtn(btn, info) {
@@ -340,7 +339,7 @@ return;
 }
 if (act === "bal") { if (window._atBalClick) window._atBalClick(); return; }
 if (act === "pairs") { _ucPairsToggle(); return; }
-if (act === "log") { try { srvControl({ action: "rescan" }); } catch (e) {} _ls.nextAt = 0; _lsTick(); }
+if (act === "log") { _ls.nextAt = 0; _lsTick(); }
 });
 }
 function _ucPairsField() { var f = _lpFindField("pairs"); return f && Array.isArray(f.options) && f.options.length ? f.options : (ALL_PAIRS || []); }
