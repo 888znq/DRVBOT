@@ -95,6 +95,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .atpPBh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;}
 .atpPBd{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;padding:2px 0;}
 .atpPBs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:9px;color:rgba(255,255,255,.75);}
+.atpCols.atpCols2{flex:0 1 auto;max-height:34%;}
 .atpStreak{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:2px;padding:4px;background:var(--surf);border-radius:8px;}
 .atpStreak::-webkit-scrollbar{display:none;}
 .atpSub{flex:0 0 auto;padding:5px 4px 3px;text-align:center;font-size:9px;color:rgba(255,255,255,.6);white-space:normal;}

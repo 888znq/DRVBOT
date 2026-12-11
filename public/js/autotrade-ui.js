@@ -228,8 +228,9 @@ total += r.profit;
 var totalColor = total < 0 ? "var(--sig-dn)" : (total > 0 ? "var(--sig-up)" : "#FFFFFF");
 var html = '<div class="atpHead"><button type="button" class="atpNav" data-nav="-1" title="Previous Session"' + (sess <= 1 ? ' disabled' : '') + '>\u25C0\uFE0E</button>' +
 '<span>S' + sess + ' ' + hm(day0 + bounds.a) + ' - ' + hm(day0 + bounds.b - 1) + (open ? ' | OPEN ' + open : '') + '</span>' +
-'<span><button type="button" class="atpNav wide" data-sdots="1" title="Toggle per-pair red/green dots for this session">' + (st.sdots ? 'LIST' : 'DOTS') + '</button> <button type="button" class="atpNav" data-nav="1" title="Next Session"' + (sess >= cur ? ' disabled' : '') + '>\u25B6\uFE0E</button></span></div>' +
-(st.sdots ? pairDotsHtml(seq) : '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>') +
+'<button type="button" class="atpNav" data-nav="1" title="Next Session"' + (sess >= cur ? ' disabled' : '') + '>\u25B6\uFE0E</button></div>' +
+'<div class="atpCols atpCols2">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>' +
+pairDotsHtml(seq) +
 '<div class="atpTotal" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</div>';
 if (box._h !== html) {
 var pt = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpPB"), function (c) { return c.scrollTop; });
