@@ -64,7 +64,7 @@ if (window._brkAuto) { try { window._brkAuto(pairRows); } catch (e) {} }
 (function () {
 var _brk = { last: "" };
 var BRK_FRESH = 25;
-var _brkDone = {}, _brkDoneN = 0;
+var _brkDone = {}, _brkDoneN = 0, _brkSent = {};
 var _brkSt = { mode: "TRACK", lockEnd: 0, preKey: "", selPair: "" };
 function _brkClean(p) { return String(p || "").replace(/^(frx|cry)/i, ""); }
 function _brkCopyFb(txt) {
@@ -186,6 +186,7 @@ if (ae < nxEta) { nx = x; nxEta = ae; }
 }
 if (fx) {
 _brkDone[fxId] = nowS;
+_brkSent[fx.pair + "|" + fxBs] = nowS;
 _brkDoneN++;
 if (_brkDoneN > 300) _brkPrune(nowS);
 _brkSt.mode = "LOCK";
@@ -197,6 +198,18 @@ return;
 if (nx) { try { _brkPre(nx); } catch (e) {} }
 }
 window._brkAuto = _brkAuto;
+window._brkSyncSrv = function (lk) {
+var nowS = Math.floor(Date.now() / 1000), sk, k;
+if (!lk || !lk.sig || !lk.id || !(lk.end > nowS) || _brkSt.srvId === lk.id) return;
+_brkSt.srvId = lk.id;
+_brkSt.mode = "LOCK";
+_brkSt.lockEnd = lk.end;
+sk = lk.sig.pair + "|" + lk.start;
+if (_brkSent[sk]) return;
+for (k in _brkSent) { if (nowS - _brkSent[k] > 3600) delete _brkSent[k]; }
+_brkSent[sk] = nowS;
+try { _brkSend(lk.sig, lk.id); } catch (e) {}
+};
 var tb = document.getElementById("peaksTableBodyRev");
 if (tb) {
 tb.addEventListener("click", function (ev) {

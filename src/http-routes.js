@@ -170,7 +170,8 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
           ssMin: cfg.ssMin,
           ssSel: ssDefSel(syncNow, cfg.ssMin),
           r0Only: !!cfg.r0Only,
-          srv: (trader && typeof trader.scanView === "function") ? trader.scanView() : null
+          srv: (trader && typeof trader.scanView === "function") ? trader.scanView() : null,
+          par: (trader && typeof trader.parity === "function") ? trader.parity() : null
         },
         settings: cfg,
         settingsVersion: sv,
