@@ -168,7 +168,7 @@ if (!x || !x.pair) continue;
 if (x.pk === "FIRED") {
 bs = _brkBoxStart(x);
 if (bs === null) continue;
-if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
+if (nowS - bs > (Number(_lpSettingVal("signalMaxAge")) || BRK_FRESH) || nowS < bs - 2) continue;
 lf = _sigBoxLeft(x);
 if (lf === null || !(lf > 0)) continue;
 id = _sigKey(x) + "|" + bs;
