@@ -135,7 +135,13 @@ function createBackfill({ store, marketHours, isShuttingDown }) {
       }
     }
     if (gapStart !== -1) gaps.push([gapStart, dayEpoch + maxIdx]);
-    return gaps;
+    const joined = [];
+    for (const g of gaps) {
+      const last = joined[joined.length - 1];
+      if (last && last[0] >= dayEpoch && g[0] - last[1] <= 60) last[1] = g[1];
+      else joined.push(g);
+    }
+    return joined;
   }
 
   async function runBackfill(reason, forceFromSec, onlyPairs) {

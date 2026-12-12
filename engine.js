@@ -48,6 +48,7 @@ if (!tb || rankHold(o, tb) < 0) pt[k] = o;
 if (!pb || rankPair(o, pb) < 0) hold.v = o;
 }
 for (c = minC; c <= maxC; c++) {
+if (c % 2 && /^(R_|RDB)/.test(pair)) continue;
 rowColor.fill(0, 0, c); rowStreak.fill(0, 0, c); rowCol.fill(-2, 0, c);
 xG.fill(0); xR.fill(0); fG.fill(0); fR.fill(0);
 row = baseTs % c; col = Math.floor(baseTs / c);

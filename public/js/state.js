@@ -39,8 +39,10 @@ _pairVer[p] = (_pairVer[p] || 0) + 1;
 }
 function _preArr(p) { return (_preRoll[p] && _preRoll[p].ts === currentStartTsUtc) ? _preRoll[p].a : null; }
 function _preRef(p, k) { var a = _preArr(p); if (!a) return -1; var j = a.length + k; return (j >= 0 && j < a.length) ? a[j] : -1; }
-function getPairDisplayName(p) { var s = String(p), v = /^1HZ(\d+)V$/.exec(s), m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(s); if (v) return "V" + v[1] + " 1s"; return m ? m[2] + "/" + m[3] : s; }
-function _pxDec(p) { p = String(p); if (/JPY$/.test(p)) return 3; if (/^frx(XAU|XPT)/.test(p)) return 2; if (/^frxXAG/.test(p)) return 4; if (/^frx/.test(p)) return 5; return 2; }
+function getPairDisplayName(p) { var s = String(p), v = /^1HZ(\d+)V$/.exec(s), m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(s); if (v) return "V" + v[1] + " 1s"; var n = /^(R_|JD|BOOM|CRASH)(\d+)$/.exec(s), st = /^stpRNG(\d*)$/.exec(s); if (n) return ({ "R_": "V", JD: "Jump ", BOOM: "Boom ", CRASH: "Crash " })[n[1]] + n[2]; if (st) return "Step " + (+st[1] || 1) * 100; if (s === "RDBULL") return "Bull"; if (s === "RDBEAR") return "Bear"; return m ? m[2] + "/" + m[3] : s; }
+function _pxDec(p) { p = String(p); if (/JPY$/.test(p)) return 3; if (/^frx(XAU|XPT)/.test(p)) return 2; if (/^frxXAG/.test(p)) return 4; if (/^frx/.test(p)) return 5; if (/^1HZ/.test(p)) return 2; return _seenDec(p); }
+// Other indices have different price precision: read it from the latest ticks.
+function _seenDec(p) { var a = allPairData[p] && allPairData[p].prices, d = 2, n = 0, i, v; if (!a) return d; for (i = Math.min(a.length - 1, _lmx[p] || 0); i >= 0 && n < 100; i--) { v = a[i]; if (v === -1) continue; n++; while (d < 5 && Math.abs(v * Math.pow(10, d) - Math.round(v * Math.pow(10, d))) > 1e-6) d++; } return d; }
 function _esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "\x26amp;", "<": "\x26lt;", ">": "\x26gt;", '"': "\x26quot;" }[c]; }); }
 function _ssLbl(m) { m = +m; if (!(m > 0)) return "24h"; if (m < 60) return m + "m"; return (m % 60 === 0 ? (m / 60) : (Math.round(m / 6) / 10)) + "h"; }
 function _ssBounds(sess) {

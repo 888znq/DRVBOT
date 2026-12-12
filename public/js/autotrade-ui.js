@@ -1,5 +1,5 @@
 // Auto-trade panel (#atPanel), day history modal (#atDay), live trade overlay (#atLive), and window.onload boot.
-window._drvPairs = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"];
+window._drvPairs = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
 (function () {
 var APP_ID = "", BASE = "https://api.derivws.com", STAKE = 1, MAX_LOSS = 10, MIN_DUR = 15, TOKEN = "";
 var st = { on: true, token: TOKEN === "PASTE_TOKEN_HERE" ? "" : TOKEN, ws: null, ready: false, busy: false, cur: "USD", bal: null, pnl: 0, day: "", lbl: "", rid: 1, cb: {}, c: {}, q: [] };
@@ -135,11 +135,11 @@ function merge(x) {
 if (!x || !x.contract_id) return;
 var r = st.trades.filter(function (q) { return q.id !== null && String(q.id) === String(x.contract_id); })[0];
 if (!r) {
-var code = String(x.shortcode || ""), span = /_(\d{10})F?_(\d{10})F?_/.exec(code), sm = /1HZ\d+V|R_\d+/.exec(code);
+var code = String(x.shortcode || ""), span = /_(\d{10})F?_(\d{10})F?_/.exec(code), sm = window._drvPairs.filter(function (p) { return code.toUpperCase().indexOf("_" + p.toUpperCase() + "_") >= 0; })[0];
 r = {
 id: x.contract_id,
 t: x.purchase_time * 1000,
-sym: x.underlying_symbol || (sm ? sm[0] : "-"),
+sym: x.underlying_symbol || sm || "-",
 type: x.contract_type || code.split("_")[0],
 amt: +x.buy_price || 0,
 dur: span ? span[2] - span[1] : Math.max(0, (x.sell_time || x.purchase_time) - x.purchase_time)
@@ -293,7 +293,7 @@ if (!st.on) return;
 if (st.pnl <= -MAX_LOSS) { st.on = false; flash("LIMIT"); return; }
 if (Object.keys(st.c).length) return;
 var sym = String(x.pair), type = _isBuyDir(x) ? "CALL" : "PUT";
-if (!/^1HZ(10|15|25|30|50|75|90|100)V$/.test(sym)) return;
+if (window._drvPairs.indexOf(sym) < 0) return;
 st.busy = true;
 setTimeout(function () { st.busy = false; }, 10000);
 ready(function (ok) {

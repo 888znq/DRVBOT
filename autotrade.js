@@ -36,7 +36,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     const t = old.t || (c.purchase_time || Date.now() / 1000) * 1000;
     const profit = over ? Number(c.profit !== undefined ? c.profit : (c.sell_price || 0) - c.buy_price) : null;
     trades.set(c.contract_id, {
-      id: c.contract_id, t, sym: c.underlying_symbol || old.sym || (/1HZ\d+V/.exec(c.shortcode || "") || ["-"])[0],
+      id: c.contract_id, t, sym: c.underlying_symbol || old.sym || pairs.find(p => String(c.shortcode || "").toUpperCase().includes("_" + p.toUpperCase() + "_")) || "-",
       type: c.contract_type || old.type || String(c.shortcode || "").split("_")[0],
       amt: Number(c.buy_price || old.amt || 0), exp: Number(c.date_expiry || old.exp || 0),
       live: Number(c.profit || 0), profit, status: over ? (profit > 0 ? "WON" : "LOST") : "OPEN"
