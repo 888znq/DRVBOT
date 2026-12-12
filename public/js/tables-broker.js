@@ -65,7 +65,7 @@ if (window._brkAuto) { try { window._brkAuto(pairRows); } catch (e) {} }
 var _brk = { last: "" };
 var BRK_FRESH = 25;
 var _brkDone = {}, _brkDoneN = 0;
-var _brkSt = { mode: "TRACK", lockEnd: 0, preKey: "", selPair: "" };
+var _brkSt = { locks: {}, preKey: "", selPair: "" };
 function _brkClean(p) { return String(p || "").replace(/^(frx|cry)/i, ""); }
 function _brkCopyFb(txt) {
 var ta = null;
@@ -155,19 +155,19 @@ _brkPost({ trinityOS_pair: clean });
 }
 function _brkAuto(rows) {
 if (!Array.isArray(rows) || !rows.length) return;
-var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id, ae, fx = null, fxBs = 0, fxId = "", nx = null, nxEta = Infinity;
+var nowS = Math.floor(Date.now() / 1000), i, k, x, bs, lf, id, ae, fx = null, fxBs = 0, fxId = "", nx = null, nxEta = Infinity, held = 0, freed = false;
 var tpl = _lpSettingVal("pairs");
 if (!Array.isArray(tpl)) tpl = [];
-if (_brkSt.mode === "LOCK") {
-if (nowS < _brkSt.lockEnd) return;
-_brkSt.mode = "TRACK";
-_brkSt.lockEnd = 0;
-_brkSt.preKey = "";
+for (k in _brkSt.locks) {
+if (nowS >= _brkSt.locks[k]) { delete _brkSt.locks[k]; freed = true; }
+else held++;
 }
-for (i = 0; i < rows.length && i < 1; i++) {
+if (freed && !held) _brkSt.preKey = "";
+for (i = 0; i < rows.length; i++) {
 x = rows[i];
 if (!x || !x.pair) continue;
 if (tpl.length && tpl.indexOf(x.pair) < 0) continue;
+if (_brkSt.locks[x.pair]) continue;
 if (x.pk === "FIRED") {
 bs = _brkBoxStart(x);
 if (bs === null) continue;
@@ -176,7 +176,7 @@ lf = _sigBoxLeft(x);
 if (lf === null || !(lf > 0)) continue;
 id = _sigKey(x) + "|" + bs;
 if (_brkDone[id]) continue;
-if (!fx || bs > fxBs) { fx = x; fxBs = bs; fxId = id; }
+if (!fx) { fx = x; fxBs = bs; fxId = id; }
 continue;
 }
 if (x.pk !== "FUT") continue;
@@ -189,13 +189,12 @@ if (fx) {
 _brkDone[fxId] = nowS;
 _brkDoneN++;
 if (_brkDoneN > 300) _brkPrune(nowS);
-_brkSt.mode = "LOCK";
-_brkSt.lockEnd = fxBs + (+fx.c || 0);
+_brkSt.locks[fx.pair] = fxBs + (+fx.c || 0);
 try { if (window._atTrade) window._atTrade(fx); } catch (e) {}
 try { _brkSend(fx, fxId); } catch (e) {}
 return;
 }
-if (nx) { try { _brkPre(nx); } catch (e) {} }
+if (nx && !held) { try { _brkPre(nx); } catch (e) {} }
 }
 window._brkAuto = _brkAuto;
 var tb = document.getElementById("peaksTableBodyRev");

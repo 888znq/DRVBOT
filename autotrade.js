@@ -10,9 +10,9 @@ exports.create = function ({ pairs, log, settings, data }) {
   const cfg = () => settings.getValues();
   const on = () => cfg().autoTrade === true;
   const stake = () => { const s = Number(cfg().stake); return s >= MIN_AMT ? s : 1; };
-  let ws = null, bal = null, cur = "USD", rid = 1, busy = false;
-  let loaded = false, lockEnd = 0, res = null, nextScan = 0, sig = "";
-  const trades = new Map(), cb = {}, done = new Set();
+  let ws = null, bal = null, cur = "USD", rid = 1;
+  let loaded = false, res = null, nextScan = 0, sig = "";
+  const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map();
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
@@ -22,7 +22,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const today = () => [...trades.values()].filter(t => t.t >= day0() * 1000);
   const pnl = () => today().reduce((a, t) => a + (t.profit || 0), 0);
   const limit = () => { const m = Number(cfg().maxLoss); return m > 0 && pnl() <= -m; };
-  const open = () => today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
+  const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
 
   function send(o, f) {
     if (!ws || ws.readyState !== 1) return false;
@@ -68,19 +68,20 @@ exports.create = function ({ pairs, log, settings, data }) {
         const f = cb[m.req_id]; if (f) { delete cb[m.req_id]; f(m); }
       });
       ws.on("error", e => log("TRADE_WS", e.message));
-      ws.on("close", () => { ws = null; bal = null; loaded = false; busy = false; setTimeout(connect, 3000); });
+      ws.on("close", () => { ws = null; bal = null; loaded = false; busy.clear(); setTimeout(connect, 3000); });
     } catch (e) { log("TRADE_AUTH", e.message); setTimeout(connect, 10000); }
   }
   function buy(x, dur) {
-    if (!on() || busy || !loaded || open() || limit() || dur < Number(cfg().minDuration)) return;
+    if (!on() || busy.has(x.pair) || !loaded || open(x.pair) || limit() || dur < Number(cfg().minDuration)) return;
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
-    busy = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
-      busy = false;
+    const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
+      busy.delete(x.pair);
       if (m.error || !m.buy) return log("BUY_ERR", m.error && m.error.message);
       track({ contract_id: m.buy.contract_id, underlying_symbol: x.pair, contract_type: type, buy_price: amt, date_expiry: Math.floor(Date.now() / 1000) + dur });
       send({ proposal_open_contract: 1, contract_id: m.buy.contract_id, subscribe: 1 });
       log("BUY", `${x.pair} ${type} ${amt} for ${dur}s`);
     });
+    if (sent) busy.add(x.pair);
   }
   function tick() {
     const d = data(), c = settings.getValues(), now = Math.floor(Date.now() / 1000);
@@ -93,23 +94,19 @@ exports.create = function ({ pairs, log, settings, data }) {
       const n = Math.min(86400, now - d.day + 1);
       self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now } });
     }
-    if (!res || now < lockEnd) return;
-    let best = null;
-    const topRow = res.pairBest.slice().sort(ctx._lsPbRank).slice(0, 1);
-    for (const x of topRow) {
-      if (!c.pairs.includes(x.pair)) continue;
+    if (!res) return;
+    for (const x of res.pairBest.slice().sort(ctx._lsPbRank)) {
+      if (!c.pairs.includes(x.pair) || now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
       const pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
       const boxEnd = pl.idx + Number(x.c), start = d.day + pl.idx, left = boxEnd - pl.nowSec;
       const id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
       if (now - start > Number(c.signalMaxAge) || now < start - 2 || !(left > 0) || done.has(id)) continue;
-      if (!best || start > best.start) best = { x, start, left, id };
+      done.add(id); if (done.size > 300) done.delete(done.values().next().value);
+      locks.set(x.pair, start + Number(x.c));
+      log("SIGNAL", id);
+      buy(x, Math.floor(left));
     }
-    if (!best) return;
-    done.add(best.id); if (done.size > 300) done.delete(done.values().next().value);
-    lockEnd = best.start + Number(best.x.c);
-    log("SIGNAL", best.id);
-    buy(best.x, Math.floor(best.left));
   }
   return {
     start() {
