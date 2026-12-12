@@ -230,6 +230,13 @@ return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: e
 };
 if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
 pb = (r.pairBest || []).map(function (x) { return ageOf(x); }).sort(_lsPbRank);
+var stk = window._srvTop, ti = -1, tj;
+if (stk && Date.now() - (window._srvTopAt || 0) < 5000) {
+for (tj = 0; tj < pb.length; tj++) {
+if (pb[tj].pair === stk.pair && +pb[tj].c === +stk.c && +pb[tj].r === +stk.r && +pb[tj].s1 === +stk.s1 && pb[tj].col === stk.col && pb[tj].type === stk.type) { ti = tj; break; }
+}
+if (ti > 0) pb.unshift(pb.splice(ti, 1)[0]);
+}
 bx = (r.best || []).map(function (x) { return ageOf(x, { view: true }); });
 }
 Object.assign(sc0, {

@@ -357,6 +357,7 @@ return true;
 function poll() {
 fetch("/trade", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
 st.trades = j.trades; st.bal = j.bal; st.cur = j.cur; st.lbl = j.label; STAKE = j.stake;
+window._srvTop = j.top || null; window._srvTopAt = Date.now();
 refresh();
 }).catch(function () {});
 }

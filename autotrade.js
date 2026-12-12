@@ -119,6 +119,9 @@ exports.create = function ({ pairs, log, settings, data }) {
       setInterval(history, 60000);
     },
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
-    view: () => ({ bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t) })
+    view: () => {
+      const tp = res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null;
+      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), top: tp ? { pair: tp.pair, c: tp.c, r: tp.r, s1: tp.s1, col: tp.col, type: tp.type } : null };
+    }
   };
 };
