@@ -20,9 +20,34 @@ exports.create = function ({ pairs, log, settings, data }) {
 
   const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
   const today = () => [...trades.values()].filter(t => t.t >= day0() * 1000);
-  const pnl = () => today().reduce((a, t) => a + (t.profit || 0), 0);
+  const pnl = () => Math.round(today().reduce((a, t) => a + (t.profit || 0), 0) * 100) / 100;
   const limit = () => { const m = Number(cfg().maxLoss); return m > 0 && pnl() <= -m; };
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
+  const sessionMin = () => { const m = Number(cfg().ssMin); return Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; };
+  function daySessions() {
+    const d0 = day0(), now = Math.floor(Date.now() / 1000), ssMin = sessionMin(), span = ssMin * 60;
+    const curSess = ctx._lsSess(now, ssMin);
+    const by = new Map();
+    let total = 0, wins = 0, losses = 0;
+    for (const tr of today()) {
+      if (tr.status !== "WON" && tr.status !== "LOST") continue;
+      const sec = Math.max(d0, Math.min(d0 + 86399, Math.floor(tr.t / 1000)));
+      const s = ctx._lsSess(sec, ssMin);
+      let g = by.get(s);
+      if (!g) {
+        const a = (s - 1) * span, b = Math.min(86400, s * span);
+        g = { sess: s, from: d0 + a, to: d0 + b - 1, wins: 0, losses: 0, count: 0, pnl: 0, active: s === curSess };
+        by.set(s, g);
+      }
+      const p = Number(tr.profit) || 0;
+      if (tr.status === "WON") { g.wins++; wins++; } else { g.losses++; losses++; }
+      g.count++;
+      g.pnl = Math.round((g.pnl + p) * 100) / 100;
+      total = Math.round((total + p) * 100) / 100;
+    }
+    const list = [...by.values()].sort((a, b) => a.sess - b.sess);
+    return { day0: d0, ssMin, cur: curSess, total, wins, losses, count: wins + losses, list };
+  }
 
   function send(o, f) {
     if (!ws || ws.readyState !== 1) return false;
@@ -34,7 +59,8 @@ exports.create = function ({ pairs, log, settings, data }) {
     const old = trades.get(c.contract_id) || {};
     const over = !!(c.is_sold || c.status === "won" || c.status === "lost");
     const t = old.t || (c.purchase_time || Date.now() / 1000) * 1000;
-    const profit = over ? Number(c.profit !== undefined ? c.profit : (c.sell_price || 0) - c.buy_price) : null;
+    const rawProfit = c.profit !== undefined ? c.profit : (c.sell_price || 0) - c.buy_price;
+    const profit = over ? Math.round(Number(rawProfit) * 100) / 100 : null;
     trades.set(c.contract_id, {
       id: c.contract_id, t, sym: c.underlying_symbol || old.sym || pairs.find(p => String(c.shortcode || "").toUpperCase().includes("_" + p.toUpperCase() + "_")) || "-",
       type: c.contract_type || old.type || String(c.shortcode || "").split("_")[0],
@@ -46,6 +72,10 @@ exports.create = function ({ pairs, log, settings, data }) {
     var skip = off || 0;
     send({ profit_table: 1, description: 1, sort: "DESC", limit: 500, offset: skip, date_from: String(day0()) }, m => {
       if (!m.profit_table) return;
+      if (skip === 0) {
+        const cut = day0() * 1000;
+        for (const [id, tr] of trades) if (tr.status !== "OPEN" && tr.t < cut) trades.delete(id);
+      }
       var list = m.profit_table.transactions || [];
       for (const x of list) track(Object.assign({ is_sold: 1, profit: x.sell_price - x.buy_price }, x));
       loaded = true;
@@ -119,7 +149,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
     view: () => {
       const tp = res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null;
-      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), top: tp ? { pair: tp.pair, c: tp.c, r: tp.r, s1: tp.s1, col: tp.col, type: tp.type } : null };
+      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? { pair: tp.pair, c: tp.c, r: tp.r, s1: tp.s1, col: tp.col, type: tp.type } : null };
     }
   };
 };
