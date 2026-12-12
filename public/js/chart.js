@@ -59,11 +59,6 @@ if (TC.wrap && TC.wrap.contains(fe.target) && ((fe.target.closest && fe.target.c
 var fRow = fe.target && fe.target.closest ? fe.target.closest("tr.highlight-gem[data-k]") : null;
 var inChartOrTbl = !!(fRow || (TC.wrap && TC.wrap.contains(fe.target)) || (fe.target && fe.target.closest && fe.target.closest(".tables-split")));
 if (!inChartOrTbl) return;
-var fSig = (fRow && window._wpTmrMap) ? window._wpTmrMap[fRow.getAttribute("data-k")] : null;
-var fp = (fSig && fSig.pair) ? String(fSig.pair) : "";
-if (fSig && fp) { window._tcFocusSig = fSig; proSet("session"); }
-else if (fp !== (window._tcFocusPair || "")) { window._tcFocusSig = null; proSet("live"); }
-window._tcFocusPair = fp;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
@@ -114,7 +109,13 @@ ctx.save(); ctx.globalAlpha = alpha; ctx.lineWidth = 1; ctx.setTransform(dpr * k
 }
 function tcProDraw(ctx, W, H, dpr) {
 var sc = srvState.scan || {}, all = window._drvPairs || [];
-var fcP = window._tcFocusPair || "", focus = !!(fcP && allPairData[fcP]), list = focus ? [fcP] : all;
+var topRows = Array.isArray(sc.pairBest) ? sc.pairBest.filter(function (x) { return !!x && !!x.pair; }) : [];
+var topSig = (topRows.length && allPairData[topRows[0].pair]) ? topRows[0] : null;
+var fcP = topSig ? String(topSig.pair) : "";
+if (PRO.topP !== fcP) { PRO.topP = fcP; proSet(fcP ? "session" : "live"); }
+window._tcFocusPair = fcP;
+window._tcFocusSig = topSig;
+var focus = !!(fcP && allPairData[fcP]), list = focus ? [fcP] : all;
 var nowF = Date.now() / 1000 - currentStartTsUtc, nowS = Math.floor(nowF), SB = _ssBounds(_ssSel);
 var sA = Math.max(0, SB.a), end = Math.min(nowS, Math.min(86400, SB.b) - 1), sLo = sA;
 var sesKey = currentStartTsUtc + "|" + _ssSel + "|" + _ssMin;
@@ -126,7 +127,7 @@ PRO.ses = sesKey;
 var narrow = W < 520, x0 = 6, y0 = 48, y1 = H - 22;
 var axW = focus ? (narrow ? 68 : 80) : (narrow ? 56 : 98), x1 = W - axW, plotW = Math.max(40, x1 - x0), fr = focus ? 0.16 : 0.09;
 var maxSpan = Math.max(180, (nowF - sLo) * 1.12);
-var fz = window._tcFocusSig, fzOn = !!(focus && fz && fz.pair === fcP && fz.pk === "FIRED" && fz.boxEnd !== null && fz.boxEnd !== undefined && +fz.c > 0 && fz.boxEnd - nowF > -4);
+var fz = topSig, fzOn = !!(focus && fz && fz.pair === fcP && fz.pk === "FIRED" && fz.boxEnd !== null && fz.boxEnd !== undefined && +fz.c > 0 && fz.boxEnd - nowF > -4);
 if (fzOn) {
 var fzK = _sigKey(fz) + "|" + fz.boxEnd;
 if (PRO.fz !== fzK) {
@@ -257,7 +258,7 @@ ctx.strokeStyle = sr.col; ctx.lineWidth = 1;
 if (focus) { proGlow(ctx, dpr, 5, 0.1); proGlow(ctx, dpr, 2.6, 0.2); proGlow(ctx, dpr, 1.35, 1); }
 else { ctx.globalAlpha = 0.88; ctx.stroke(); ctx.globalAlpha = 1; }
 }
-var fS = window._tcFocusSig, boxSrc, seen = {}, stat = null, sg;
+var fS = topSig, boxSrc, seen = {}, stat = null, sg;
 if (focus && fS && fS.pair === fcP) boxSrc = [fS];
 else boxSrc = (Array.isArray(sc.boxSigs) ? sc.boxSigs : []).filter(function (b) { return b && b.view && (!focus || b.pair === fcP); });
 var drawSig = function (g, s) {
