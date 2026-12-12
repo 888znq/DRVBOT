@@ -163,9 +163,22 @@ if (nowS >= _brkSt.locks[k]) { delete _brkSt.locks[k]; freed = true; }
 else held++;
 }
 if (freed && !held) _brkSt.preKey = "";
+var topRow = null, tpTop = window._srvTop, srvFresh = (Date.now() - (window._srvTopAt || 0)) < 5000, rk = null;
+if (srvFresh) {
+if (tpTop) {
+for (i = 0; i < rows.length; i++) {
+if (rows[i] && rows[i].pair === tpTop.pair) { topRow = rows[i]; break; }
+}
+}
+} else {
+rk = rows.slice();
+if (typeof _lsPbRank === "function") { try { rk.sort(_lsPbRank); } catch (e5) {} }
+topRow = rk[0] || null;
+}
 for (i = 0; i < rows.length; i++) {
 x = rows[i];
 if (!x || !x.pair) continue;
+if (x !== topRow) continue;
 if (tpl.length && tpl.indexOf(x.pair) < 0) continue;
 if (_brkSt.locks[x.pair]) continue;
 if (x.pk === "FIRED") {

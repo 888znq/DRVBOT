@@ -95,7 +95,8 @@ exports.create = function ({ pairs, log, settings, data }) {
       self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now } });
     }
     if (!res) return;
-    for (const x of res.pairBest.slice().sort(ctx._lsPbRank)) {
+    var topSig = res.pairBest.slice().sort(ctx._lsPbRank)[0];
+    for (const x of (topSig ? [topSig] : [])) {
       if (!c.pairs.includes(x.pair) || now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
       const pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
