@@ -103,7 +103,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   }
   function buy(x, dur) {
     if (!on() || busy.has(x.pair) || !loaded || open(x.pair) || limit() || dur < Number(cfg().minDuration)) return;
-    const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
+    const type = ctx._isBuyDir(x) ? "PUT" : "CALL", amt = stake();
     const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
       if (m.error || !m.buy) return log("BUY_ERR", m.error && m.error.message);

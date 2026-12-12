@@ -411,7 +411,7 @@ rollDay();
 if (!st.on) return;
 if (st.pnl <= -MAX_LOSS) { st.on = false; flash("LIMIT"); return; }
 if (Object.keys(st.c).length) return;
-var sym = String(x.pair), type = _isBuyDir(x) ? "CALL" : "PUT";
+var sym = String(x.pair), type = _isBuyDir(x) ? "PUT" : "CALL";
 if (window._drvPairs.indexOf(sym) < 0) return;
 st.busy = true;
 setTimeout(function () { st.busy = false; }, 10000);
