@@ -156,6 +156,8 @@ _brkPost({ trinityOS_pair: clean });
 function _brkAuto(rows) {
 if (!Array.isArray(rows) || !rows.length) return;
 var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id, ae, fx = null, fxBs = 0, fxId = "", nx = null, nxEta = Infinity;
+var tpl = _lpSettingVal("pairs");
+if (!Array.isArray(tpl)) tpl = [];
 if (_brkSt.mode === "LOCK") {
 if (nowS < _brkSt.lockEnd) return;
 _brkSt.mode = "TRACK";
@@ -165,6 +167,7 @@ _brkSt.preKey = "";
 for (i = 0; i < rows.length && i < 1; i++) {
 x = rows[i];
 if (!x || !x.pair) continue;
+if (tpl.length && tpl.indexOf(x.pair) < 0) continue;
 if (x.pk === "FIRED") {
 bs = _brkBoxStart(x);
 if (bs === null) continue;
