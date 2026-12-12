@@ -126,14 +126,14 @@ if (hold.v) pbMap.push(hold.v);
 for (i = 0; i < pbMap.length; i++) {
 x = pbMap[i]; kk = skey(x); pbNew[kk] = 1;
 if (bestSince[kk] === undefined) bestSince[kk] = now;
-pbList.push(Object.assign({}, x, { first: x.fs || now, since: bestSince[kk] }));
+pbList.push(Object.assign({}, x, { first: x.fs || now, since: bestSince[kk], locked: true }));
 }
 Object.keys(bestSince).forEach(function (bk) { if (!pbNew[bk]) delete bestSince[bk]; });
 pbList.sort(rankPair);
 all = ptAll.REV.concat(ptAll.MOM).sort(rankHold);
 for (i = 0; i < all.length; i++) {
 x = all[i];
-if (!x || !x.pair || used[x.pair] || cnt[x.type] >= 1) continue;
+if (!x || !x.pair || used[x.pair]) continue;
 used[x.pair] = 1; cnt[x.type]++; bx.push(x);
 }
 self.postMessage({ id: m.id, ok: true, dayEpoch: m.dayEpoch, sess: m.sess, rsig: m.rsig, scanned: m.pairs.length, ms: Date.now() - t0, pairBest: pbList, best: bx, cand: all });
@@ -198,18 +198,25 @@ var fa = (a.first || a.fs) || Number.MAX_SAFE_INTEGER, fb = (b.first || b.fs) ||
 return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (fa - fb) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
 }
 function _lsMerge(ps) {
-var pb = [], cd = [], bx = [], used = {}, cnt = {}, sc = 0, i, j, q, a1, a2, x;
+var pbMap = {}, pb = [], cd = [], bx = [], used = {}, cnt = {}, sc = 0, i, j, q, a1, a2, x, cur;
 for (i = 0; i < ps.length; i++) {
 q = ps[i]; a1 = q.pairBest || []; a2 = q.cand || [];
-for (j = 0; j < a1.length; j++) pb.push(a1[j]);
+for (j = 0; j < a1.length; j++) {
+x = a1[j];
+if (!x || !x.pair) continue;
+cur = pbMap[x.pair];
+if (!cur || _lsPbRank(x, cur) < 0) pbMap[x.pair] = x;
+}
 for (j = 0; j < a2.length; j++) cd.push(a2[j]);
 sc += +q.scanned || 0;
 }
+for (x in pbMap) pb.push(pbMap[x]);
+pb.sort(_lsPbRank);
 cd.sort(_lsHoldRank);
 for (i = 0; i < cd.length; i++) {
 x = cd[i];
-if (!x || !x.pair || used[x.pair] || cnt[x.type]) continue;
-used[x.pair] = 1; cnt[x.type] = 1; bx.push(x);
+if (!x || !x.pair || used[x.pair]) continue;
+used[x.pair] = 1; cnt[x.type] = (cnt[x.type] || 0) + 1; bx.push(x);
 }
 return { id: ps[0].id, ok: true, dayEpoch: ps[0].dayEpoch, sess: ps[0].sess, rsig: ps[0].rsig, scanned: sc, ms: Date.now() - _ls.t0, pairBest: pb, best: bx };
 }
@@ -230,15 +237,20 @@ else if (pl) { pkV = "NONE"; msV = !!pl.missed; }
 return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: etaV, pk: pkV, boxLeft: blV, boxEnd: beV, miss: msV }, extra || {});
 };
 if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
-pb = (r.pairBest || []).map(function (x) { return ageOf(x); }).sort(_lsPbRank);
-var stk = window._srvTop, ti = -1, tj;
-if (stk && Date.now() - (window._srvTopAt || 0) < 5000) {
-for (tj = 0; tj < pb.length; tj++) {
-if (pb[tj].pair === stk.pair && +pb[tj].c === +stk.c && +pb[tj].r === +stk.r && +pb[tj].s1 === +stk.s1 && pb[tj].col === stk.col && pb[tj].type === stk.type) { ti = tj; break; }
+var srvByPair = {}, srvList = window._srvLocks, si, sl;
+if (Array.isArray(srvList) && srvList.length && Date.now() - (window._srvLocksAt || 0) < 5000) {
+for (si = 0; si < srvList.length; si++) {
+sl = srvList[si];
+if (!sl || !sl.pair) continue;
+if (+sl.sess !== +r.sess || +sl.c < +sc0.minC || +sl.c > +sc0.maxC || (sc0.r0Only && +sl.r !== 0)) continue;
+srvByPair[sl.pair] = sl;
 }
-if (ti > 0) pb.unshift(pb.splice(ti, 1)[0]);
 }
-bx = (r.best || []).map(function (x) { return ageOf(x, { view: true }); });
+pb = (r.pairBest || []).map(function (x) {
+var sv = x && x.pair ? srvByPair[x.pair] : null;
+return ageOf(sv ? Object.assign({}, x, sv, { locked: true }) : x, { locked: true });
+}).sort(_lsPbRank);
+bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); });
 }
 Object.assign(sc0, {
 pairBest: pb,

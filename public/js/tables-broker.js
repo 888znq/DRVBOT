@@ -8,7 +8,7 @@ return bh;
 }
 function buildRowsHtml(list, selSig) {
 var sc0 = srvState.scan || {};
-var totalSlots = 8, rowSlots = 8;
+var totalSlots = (typeof ALL_PAIRS !== "undefined" && ALL_PAIRS.length) ? ALL_PAIRS.length : 29, rowSlots = 8;
 if (!list || !list.length) {
 var bf = srvState.backfill;
 var rdy = srvState.readyPairs || [];
@@ -23,7 +23,7 @@ var k = _sigKey(d);
 window._wpTmrMap[k] = d;
 var isSel = !!(selKey && k === selKey);
 var rowBuy = _isBuyDir(d);
-return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isSel ? "1" : "0") + '">' +
+return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isSel ? "1" : "0") + '" data-locked="' + (d.locked ? "1" : "0") + '">' +
 '<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
 '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
 '<td style="width:9%;text-align:center;">R' + d.r + '</td>' +
@@ -155,7 +155,7 @@ _brkPost({ trinityOS_pair: clean });
 }
 function _brkAuto(rows) {
 if (!Array.isArray(rows) || !rows.length) return;
-var nowS = Math.floor(Date.now() / 1000), i, k, x, bs, lf, id, ae, fx = null, fxBs = 0, fxId = "", nx = null, nxEta = Infinity, held = 0, freed = false;
+var nowS = Math.floor(Date.now() / 1000), i, k, x, bs, lf, id, ae, fired = [], f, seenPair = {}, nx = null, nxEta = Infinity, held = 0, freed = false;
 var tpl = _lpSettingVal("pairs");
 if (!Array.isArray(tpl)) tpl = [];
 for (k in _brkSt.locks) {
@@ -163,22 +163,12 @@ if (nowS >= _brkSt.locks[k]) { delete _brkSt.locks[k]; freed = true; }
 else held++;
 }
 if (freed && !held) _brkSt.preKey = "";
-var topRow = null, tpTop = window._srvTop, srvFresh = (Date.now() - (window._srvTopAt || 0)) < 5000, rk = null;
-if (srvFresh) {
-if (tpTop) {
-for (i = 0; i < rows.length; i++) {
-if (rows[i] && rows[i].pair === tpTop.pair) { topRow = rows[i]; break; }
-}
-}
-} else {
-rk = rows.slice();
-if (typeof _lsPbRank === "function") { try { rk.sort(_lsPbRank); } catch (e5) {} }
-topRow = rk[0] || null;
-}
-for (i = 0; i < rows.length; i++) {
-x = rows[i];
-if (!x || !x.pair) continue;
-if (x !== topRow) continue;
+var ordered = rows.slice();
+if (typeof _lsPbRank === "function") { try { ordered.sort(_lsPbRank); } catch (e5) {} }
+for (i = 0; i < ordered.length; i++) {
+x = ordered[i];
+if (!x || !x.pair || seenPair[x.pair]) continue;
+seenPair[x.pair] = 1;
 if (tpl.length && tpl.indexOf(x.pair) < 0) continue;
 if (_brkSt.locks[x.pair]) continue;
 if (x.pk === "FIRED") {
@@ -189,7 +179,7 @@ lf = _sigBoxLeft(x);
 if (lf === null || !(lf > 0)) continue;
 id = _sigKey(x) + "|" + bs;
 if (_brkDone[id]) continue;
-if (!fx) { fx = x; fxBs = bs; fxId = id; }
+fired.push({ x: x, bs: bs, id: id });
 continue;
 }
 if (x.pk !== "FUT") continue;
@@ -198,16 +188,19 @@ if (ae === null || ae < -2) continue;
 ae = Math.max(0, ae);
 if (ae < nxEta) { nx = x; nxEta = ae; }
 }
-if (fx) {
-_brkDone[fxId] = nowS;
+if (fired.length) {
+for (i = 0; i < fired.length; i++) {
+f = fired[i];
+_brkDone[f.id] = nowS;
 _brkDoneN++;
-if (_brkDoneN > 300) _brkPrune(nowS);
-_brkSt.locks[fx.pair] = fxBs + (+fx.c || 0);
-try { if (window._atTrade) window._atTrade(fx); } catch (e) {}
-try { _brkSend(fx, fxId); } catch (e) {}
+_brkSt.locks[f.x.pair] = f.bs + (+f.x.c || 0);
+try { if (window._atTrade) window._atTrade(f.x); } catch (e) {}
+try { _brkSend(f.x, f.id); } catch (e) {}
+}
+if (_brkDoneN > 1000) _brkPrune(nowS);
 return;
 }
-if (nx && !held) { try { _brkPre(nx); } catch (e) {} }
+if (nx) { try { _brkPre(nx); } catch (e) {} }
 }
 window._brkAuto = _brkAuto;
 var tb = document.getElementById("peaksTableBodyRev");

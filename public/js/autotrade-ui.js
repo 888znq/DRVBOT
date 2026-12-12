@@ -479,6 +479,7 @@ st.trades = Array.isArray(j.trades) ? j.trades : [];
 st.sessions = j.sessions || null;
 st.bal = j.bal; st.cur = j.cur; st.lbl = j.label; STAKE = j.stake;
 window._srvTop = j.top || null; window._srvTopAt = Date.now();
+window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt = Date.now();
 refresh();
 }).catch(function () {});
 }

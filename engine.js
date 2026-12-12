@@ -126,14 +126,14 @@ if (hold.v) pbMap.push(hold.v);
 for (i = 0; i < pbMap.length; i++) {
 x = pbMap[i]; kk = skey(x); pbNew[kk] = 1;
 if (bestSince[kk] === undefined) bestSince[kk] = now;
-pbList.push(Object.assign({}, x, { first: x.fs || now, since: bestSince[kk] }));
+pbList.push(Object.assign({}, x, { first: x.fs || now, since: bestSince[kk], locked: true }));
 }
 Object.keys(bestSince).forEach(function (bk) { if (!pbNew[bk]) delete bestSince[bk]; });
 pbList.sort(rankPair);
 all = ptAll.REV.concat(ptAll.MOM).sort(rankHold);
 for (i = 0; i < all.length; i++) {
 x = all[i];
-if (!x || !x.pair || used[x.pair] || cnt[x.type] >= 1) continue;
+if (!x || !x.pair || used[x.pair]) continue;
 used[x.pair] = 1; cnt[x.type]++; bx.push(x);
 }
 self.postMessage({ id: m.id, ok: true, dayEpoch: m.dayEpoch, sess: m.sess, rsig: m.rsig, scanned: m.pairs.length, ms: Date.now() - t0, pairBest: pbList, best: bx, cand: all });

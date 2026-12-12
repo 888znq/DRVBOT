@@ -12,7 +12,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const stake = () => { const s = Number(cfg().stake); return s >= MIN_AMT ? s : 1; };
   let ws = null, bal = null, cur = "USD", rid = 1;
   let loaded = false, res = null, nextScan = 0, sig = "";
-  const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map();
+  const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map();
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
@@ -120,20 +120,35 @@ exports.create = function ({ pairs, log, settings, data }) {
     const sess = ctx._lsSess(now, Number(c.ssMin));
     const rsig = [c.minC, c.maxC, c.ssMin, c.r0Only ? 1 : 0, d.day].join("|"), key = rsig + "|" + sess;
     if (d.ready.length && (key !== sig || now >= nextScan)) {
+      var reset = key !== sig;
       sig = key; res = null; nextScan = now + Math.max(5, Number(c.scanInt) || 30);
+      if (reset) pairLocks.clear();
       const n = Math.min(86400, now - d.day + 1);
       self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now } });
     }
-    if (!res) return;
-    var topSig = res.pairBest.slice().sort(ctx._lsPbRank)[0];
-    for (const x of (topSig ? [topSig] : [])) {
+    if (res && Array.isArray(res.pairBest)) {
+      var seen = new Set();
+      for (const x of res.pairBest) {
+        if (!x || !x.pair) continue;
+        seen.add(x.pair);
+        if (!pairLocks.has(x.pair) || (now >= (locks.get(x.pair) || 0) && !busy.has(x.pair) && !open(x.pair))) {
+          pairLocks.set(x.pair, x);
+        }
+      }
+      for (const p of [...pairLocks.keys()]) {
+        if (!seen.has(p) && now >= (locks.get(p) || 0) && !busy.has(p) && !open(p)) pairLocks.delete(p);
+      }
+    }
+    if (!pairLocks.size) return;
+    var activeSigs = [...pairLocks.values()].sort(ctx._lsPbRank);
+    for (const x of activeSigs) {
       if (!c.pairs.includes(x.pair) || now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
       const pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
       const boxEnd = pl.idx + Number(x.c), start = d.day + pl.idx, left = boxEnd - pl.nowSec;
       const id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
       if (now - start > Number(c.signalMaxAge) || now < start - 2 || !(left > 0) || done.has(id)) continue;
-      done.add(id); if (done.size > 300) done.delete(done.values().next().value);
+      done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
       locks.set(x.pair, start + Number(x.c));
       log("SIGNAL", id);
       buy(x, Math.floor(left));
@@ -148,8 +163,10 @@ exports.create = function ({ pairs, log, settings, data }) {
     },
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
     view: () => {
-      const tp = res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null;
-      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? { pair: tp.pair, c: tp.c, r: tp.r, s1: tp.s1, col: tp.col, type: tp.type } : null };
+      const all = [...pairLocks.values()].sort(ctx._lsPbRank);
+      const tp = all.length ? all[0] : (res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null);
+      const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
+      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig) };
     }
   };
 };
