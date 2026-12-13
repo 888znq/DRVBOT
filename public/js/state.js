@@ -63,7 +63,7 @@ var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
 return (h ? h + ":" + (m < 10 ? "0" : "") + m : "" + m) + ":" + (ss < 10 ? "0" : "") + ss;
 }
 function _isBuyDir(x) {
-return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
+return !!x && ((x.type === "REV" && x.col === "G") || (x.type === "MOM" && x.col === "R"));
 }
 function bootLog(msg) {
 var b = document.getElementById("bootLogLines");
