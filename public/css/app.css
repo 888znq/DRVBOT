@@ -139,6 +139,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .atpHead,.atpTotal,.atpTitle{letter-spacing:.05em;}
 .atpCol{box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);}
 #bootOverlay>div:first-child,#bootLogBox{box-shadow:0 8px 28px rgba(0,0,0,.45);}
+[placeholder^="What should change"]::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;opacity:0!important;}
 @media(max-width:760px){
 #tradePill>*{flex:0 0 64px;width:64px;min-width:64px;font-size:11px;}
 }

@@ -237,8 +237,7 @@ if (ae && strip.contains(ae) && (ae.tagName === "INPUT" || ae.tagName === "SELEC
 var err = window._ucErr ? window._ucErr() : null;
 var fmt = function (v) { return (+v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 var num = function (v) { return String(+(+v).toFixed(2)); };
-var pad = mg.rows.reduce(function (w, x) { return Math.max(w, fmt(x.bet).length, fmt(x.ret).length, fmt(x.need).length, fmt(Math.abs(x.profit)).length); }, 5);
-var z = function (v) { return (+v < 0 ? "-" : "") + fmt(Math.abs(+v)).padStart(pad, "0"); };
+var z = fmt;
 var field = function (label, key, attr, raw, inner, on) {
 return '<span class="mgF">' + (label ? '<small>' + label + '</small>' : '') + '<button type="button" class="ucBtn' + (on ? " on" : "") + (err === key ? " ucErr" : "") + '" data-uc-id="' + key + '" data-uc-' + attr + '="' + key + '" data-uc-val="' + _esc(String(raw)) + '">' + inner + '</button></span>';
 };
