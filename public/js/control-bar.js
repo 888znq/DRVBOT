@@ -50,8 +50,8 @@ setInterval(yi, 700);
 (function () {
 var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag = null, _ucSuppressClickUntil = 0;
 var _ucOrderKey = "wsUnifiedBarOrderV4";
-var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "mgMult", "mgSteps", "mgPayout", "minDur", "sigAge", "bal", "log"];
-var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgSteps: 1, mgPayout: 1, minDur: 1, sigAge: 1, bal: 1, log: 1 };
+var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "mgMult", "mgSteps", "mgPayout", "bal", "log"];
+var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgSteps: 1, mgPayout: 1, bal: 1, log: 1 };
 var _ucHidden = { auto: 1, pairs: 1, log: 1 };
 var _ucSessFallback = [
 { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
@@ -232,8 +232,6 @@ var bl = window._atBal ? window._atBal() : "...";
 var amtV = _ucStake();
 var mgV = _ucMg();
 var autoOn = !!_lpSettingVal("autoTrade");
-var minDur = Number(_lpSettingVal("minDuration")) || 0;
-var sigAge = Number(_lpSettingVal("signalMaxAge")) || 0;
 var pairsArr = _lpSettingVal("pairs");
 if (!Array.isArray(pairsArr)) pairsArr = [];
 var balHtml = _esc(bl);
@@ -255,13 +253,11 @@ mgSteps: '<button type="button" class="ucBtn' + (_ucErrKey === "mgSteps" ? " ucE
 mgPayout: '<button type="button" class="ucBtn' + (_ucErrKey === "mgPayout" ? " ucErr" : "") + '" data-uc-id="mgPayout" data-uc-key="mgPayout" title="Click: Edit Minimum Payout % to trade | Hold: Move">' + _ucNum(mgV.mgPayout) + '%</button>',
 auto: '<button type="button" class="ucBtn' + (autoOn ? " on" : "") + '" data-uc-id="auto" data-uc-bool="autoTrade" title="Click: Auto Trade ' + (autoOn ? "ON (click to turn OFF)" : "OFF (click to turn ON)") + ' | Hold: Move">AUTO</button>',
 pairs: '<button type="button" class="ucBtn" data-uc-id="pairs" data-uc-act="pairs" title="Click: Choose Trade Pairs (' + _esc(pairsArr.join(", ")) + ') | Hold: Move">P' + pairsArr.length + '</button>',
-minDur: '<button type="button" class="ucBtn' + (_ucErrKey === "minDuration" ? " ucErr" : "") + '" data-uc-id="minDur" data-uc-key="minDuration" title="Click: Edit Min Trade Duration (seconds left) | Hold: Move">D' + minDur + 's</button>',
-sigAge: '<button type="button" class="ucBtn' + (_ucErrKey === "signalMaxAge" ? " ucErr" : "") + '" data-uc-id="sigAge" data-uc-key="signalMaxAge" title="Click: Edit Signal Max Age (seconds) | Hold: Move">A' + sigAge + 's</button>',
 bal: '<button type="button" class="ucBtn" data-uc-id="bal" data-uc-act="bal" title="Profit or loss since the daily reset | Hold: Move">' + balHtml + '</button>',
 log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>'
 };
 var ordered = _ucOrderedIds();
-var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + balHtml + "|" + amtV + "|" + (autoOn ? 1 : 0) + "|" + minDur + "|" + sigAge + "|" + pairsArr.join(",") + "|" + mgV.mgMult + "|" + mgV.mgSteps + "|" + mgV.mgPayout;
+var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + balHtml + "|" + amtV + "|" + (autoOn ? 1 : 0) + "|" + pairsArr.join(",") + "|" + mgV.mgMult + "|" + mgV.mgSteps + "|" + mgV.mgPayout;
 if (structSig !== _ucSig) {
 _ucSig = structSig;
 pillEl.innerHTML = ordered.map(function (id) { return itemMap[id]; }).join("");

@@ -65,7 +65,7 @@ if (window._brkAuto) { try { window._brkAuto(pairRows); } catch (e) {} }
 }
 (function () {
 var _brk = { last: "" };
-var BRK_FRESH = 25;
+var BRK_FRESH = 3;
 var _brkDone = {}, _brkDoneN = 0;
 var _brkSt = { locks: {}, preKey: "", selPair: "" };
 function _brkClean(p) { return String(p || "").replace(/^(frx|cry)/i, ""); }
@@ -177,7 +177,7 @@ if (_brkSt.locks[x.pair]) continue;
 if (x.pk === "FIRED") {
 bs = _brkBoxStart(x);
 if (bs === null) continue;
-if (nowS - bs > (Number(_lpSettingVal("signalMaxAge")) || BRK_FRESH) || nowS < bs - 2) continue;
+if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
 lf = _sigBoxLeft(x);
 if (lf === null || !(lf > 0)) continue;
 id = _sigKey(x) + "|" + bs;

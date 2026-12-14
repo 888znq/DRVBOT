@@ -1,7 +1,7 @@
 // Auto-trade panel (#atPanel), day history modal (#atDay), live trade overlay (#atLive), and window.onload boot.
 window._drvPairs = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
 (function () {
-var APP_ID = "", BASE = "https://api.derivws.com", STAKE = 0.35, MIN_DUR = 15, TOKEN = "";
+var APP_ID = "", BASE = "https://api.derivws.com", STAKE = 0.35, TOKEN = "";
 var st = { on: true, token: TOKEN === "PASTE_TOKEN_HERE" ? "" : TOKEN, ws: null, ready: false, busy: false, cur: "USD", bal: null, pnl: 0, day: "", lbl: "", rid: 1, cb: {}, c: {}, q: [] };
 function refresh() { if (window._ucRender) window._ucRender(); renderPanel(); }
 var AMT_KEY = "wsTradeAmt", MIN_AMT = 0.35;
@@ -443,7 +443,7 @@ st.busy = true;
 setTimeout(function () { st.busy = false; }, 10000);
 ready(function (ok) {
 var lf = _sigBoxLeft(x), dur = lf === null ? 0 : Math.floor(lf);
-if (!ok || !st.on || dur < MIN_DUR) { st.busy = false; return; }
+if (!ok || !st.on || dur <= 0) { st.busy = false; return; }
 var amt = STAKE, rec = { id: null, t: Date.now(), sym: sym, type: type, amt: amt, dur: dur, status: "OPEN", profit: null };
 var sent = send({
 buy: "1", price: amt * 2,

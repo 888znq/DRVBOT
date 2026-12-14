@@ -1,11 +1,11 @@
 "use strict";
 // Server-side scanner and DEMO-account trader.
-// Every trade setting (autoTrade, stake, minDuration, signalMaxAge, pairs, mgMult, mgSteps, mgPayout) is read LIVE from the settings store,
+// Every trade setting (autoTrade, stake, pairs, mgMult, mgSteps, mgPayout) is read LIVE from the settings store,
 // so a change made on the bottom bar applies on the very next tick.
 // PARITY RULE for every future patch: any trade control or trade figure added to the page must be applied here on the server in the same patch.
 // Never ship a display-only or simulated trading feature.
 const fs = require("fs"), path = require("path"), vm = require("vm"), WebSocket = require("ws");
-const BASE = "https://api.derivws.com", MIN_AMT = 0.35;
+const BASE = "https://api.derivws.com", MIN_AMT = 0.35, MAX_AGE = 3;
 
 exports.create = function ({ pairs, log, settings, data }) {
   const APP_ID = process.env.DERIV_APP_ID || "", TOKEN = process.env.API_TOKEN || "";
@@ -134,7 +134,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     }
   }
   function buy(x, dur) {
-    if (!on() || !loaded || inFlight() || dur < Number(cfg().minDuration)) return;
+    if (!on() || !loaded || inFlight()) return;
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
     const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
@@ -180,7 +180,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       if (!pl || pl.kind !== "FIRED") continue;
       const boxEnd = pl.idx + Number(x.c), start = d.day + pl.idx, left = boxEnd - pl.nowSec;
       const id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
-      if (now - start > Number(c.signalMaxAge) || now < start - 2 || !(left > 0) || done.has(id)) continue;
+      if (now - start > MAX_AGE || now < start - 2 || !(left > 0) || done.has(id)) continue;
       const q = pays.get(x.pair);
       if (!q || q.type !== (ctx._isBuyDir(x) ? "CALL" : "PUT") || !(q.pct >= minPay())) continue;
       done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
