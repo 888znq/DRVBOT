@@ -129,7 +129,9 @@ g.dots += '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--si
 var order = window._drvPairs.filter(function (s) { return byPair[s]; }).concat(Object.keys(byPair).filter(function (s) { return window._drvPairs.indexOf(s) < 0; }));
 var blocks = order.map(function (s) {
 var g = byPair[s];
-return '<div class="atdPairHead"><b>' + _esc(getPairDisplayName(s)) + '</b><span>' + g.wins + 'W ' + g.losses + 'L</span><span style="color:' + pnlColor(g.pnl) + '">' + money(g.pnl) + ' $</span></div>' +
+var ix = (st.mg.steps || {})[s] || 0, bet = (st.mg.ladder || [])[ix];
+return '<div class="atdPairHead"><b>' + _esc(getPairDisplayName(s)) + '</b><span>' + g.wins + 'W ' + g.losses + 'L</span><span style="color:' + pnlColor(g.pnl) + '">' + money(g.pnl) + ' $</span>' +
+'<span>NEXT STEP ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') + '</span></div>' +
 '<div class="atdGrid">' + g.dots + '</div>';
 }).join("");
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
@@ -224,7 +226,7 @@ return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"><b>' + (i + 1)
 var last = mg.rows[mg.rows.length - 1], nx = mg.rows[mg.next];
 var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" title="Open full calculator table">' + chips +
 '<span class="mgChip">NEED ' + (last ? last.need.toFixed(2) : "0.00") + '$</span>' +
-'<span class="mgChip now">NEXT ' + (nx ? nx.bet.toFixed(2) : "...") + '$</span></button>';
+'<span class="mgChip now">NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) : "...") + '$</span></button>';
 if (strip._h === html) return;
 var oldRow = strip.querySelector(".mgRow"), left = oldRow ? oldRow.scrollLeft : 0;
 strip._h = html;

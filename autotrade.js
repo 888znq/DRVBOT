@@ -27,14 +27,15 @@ exports.create = function ({ pairs, log, settings, data }) {
     const c = cfg(), mult = Number(c.mgMult) || 2.3, steps = Math.max(1, Number(c.mgSteps) || 8), base = baseStake();
     return Array.from({ length: steps }, (_, i) => Math.max(MIN_AMT, Math.round(base * Math.pow(mult, i) * 100) / 100));
   };
-  const stepNow = lad => {
-    let last = null;
-    for (const t of today()) if ((t.status === "WON" || t.status === "LOST") && (!last || t.t > last.t)) last = t;
-    if (!last || last.status === "WON") return 0;
-    const i = lad.findIndex(b => Math.abs(b - last.amt) < 0.005);
-    return i < 0 || i + 1 >= lad.length ? 0 : i + 1;
+  const stepsNow = lad => {
+    const out = {};
+    for (const t of today().sort((a, b) => a.t - b.t)) {
+      if (t.status === "WON") out[t.sym] = 0;
+      else if (t.status === "LOST") out[t.sym] = ((out[t.sym] || 0) + 1) % lad.length;
+    }
+    return out;
   };
-  const stake = () => { const lad = ladder(); return lad[stepNow(lad)]; };
+  const stake = p => { const lad = ladder(); return lad[stepsNow(lad)[p] || 0]; };
   const inFlight = () => busy.size > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 600);
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
   const sessionMin = () => { const m = Number(cfg().ssMin); return Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; };
@@ -92,8 +93,8 @@ exports.create = function ({ pairs, log, settings, data }) {
       }
       var list = m.profit_table.transactions || [];
       for (const x of list) track(Object.assign({ is_sold: 1, profit: x.sell_price - x.buy_price }, x));
-      loaded = true;
       if (list.length === 500) history(skip + 500);
+      else loaded = true;
     });
   }
   async function connect() {
@@ -116,10 +117,11 @@ exports.create = function ({ pairs, log, settings, data }) {
     } catch (e) { log("TRADE_AUTH", e.message); setTimeout(connect, 10000); }
   }
   function quote() {
-    const now = Date.now(), amt = stake();
+    const now = Date.now(), lad = ladder(), steps = stepsNow(lad);
     let n = 0;
     for (const x of pairLocks.values()) {
       if (n >= 4) break;
+      const amt = lad[steps[x.pair] || 0];
       const type = ctx._isBuyDir(x) ? "CALL" : "PUT", dur = Math.max(15, Number(x.c) || 0), key = type + "|" + dur + "|" + amt;
       const old = pays.get(x.pair);
       if (old && old.key === key && now - old.at < 15000) continue;
@@ -135,7 +137,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   }
   function buy(x, dur) {
     if (!on() || !loaded || inFlight()) return;
-    const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
+    const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake(x.pair);
     const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
       if (m.error || !m.buy) return log("BUY_ERR", m.error && m.error.message);
@@ -202,8 +204,10 @@ exports.create = function ({ pairs, log, settings, data }) {
       const tp = all.length ? all[0] : (res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null);
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
-      const lad = ladder();
-      const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: minPay(), ladder: lad, step: stepNow(lad) };
+      const lad = ladder(), steps = stepsNow(lad);
+      const live = today().find(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
+      const mgPair = live ? live.sym : (tp ? tp.pair : "");
+      const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: minPay(), ladder: lad, steps, pair: mgPair, step: steps[mgPair] || 0 };
       return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
     }
   };
