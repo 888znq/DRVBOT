@@ -231,19 +231,50 @@ for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.005) return 
 return "";
 }
 function mgStrip(strip, dots, mg) {
-var fit = ' style="flex:1 0 auto;white-space:nowrap;padding-left:8px;padding-right:8px"';
-var chips = mg.rows.map(function (x, i) {
-return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"' + fit + '><b>' + (i + 1) + ' -</b> BET ' + x.bet.toFixed(2) + ' \u00B7 PAY ' + x.ret.toFixed(2) + ' \u00B7 NEED ' + x.need.toFixed(2) + ' \u00B7 PROFIT <span style="color:' + pnlColor(x.profit) + '">' + money(x.profit) + '</span></span>';
-}).reverse().join("");
-var last = mg.rows[mg.rows.length - 1], nx = mg.rows[mg.next];
-var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" style="overflow-x:auto;justify-content:flex-start" title="Open full calculator table">' + chips +
-'<span class="mgChip"' + fit + '>NEED ' + (last ? last.need.toFixed(2) : "0.00") + '$</span>' +
-'<span class="mgChip now"' + fit + '>NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + (+st.mg.step || 0) + '/' + (+st.mg.mgWait || 0) : '...')) + '</span></button>';
-if (strip._h === html) return;
-var oldRow = strip.querySelector(".mgRow"), left = oldRow ? oldRow.scrollLeft : 0;
+var ae = document.activeElement;
+if (ae && strip.contains(ae) && (ae.tagName === "INPUT" || ae.tagName === "SELECT")) return;
+var err = window._ucErr ? window._ucErr() : null, sc = srvState.scan || {};
+var val = function (k, d) { var v = _lpSettingVal(k); return v === undefined || v === null ? d : v; };
+var fmt = function (v) { return (+v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+var num = function (v) { return String(+(+v).toFixed(2)); };
+var field = function (label, key, attr, raw, inner, on) {
+return '<span class="mgF"><small>' + label + '</small><button type="button" class="ucBtn' + (on ? " on" : "") + (err === key ? " ucErr" : "") + '" data-uc-id="' + key + '" data-uc-' + attr + '="' + key + '" data-uc-val="' + _esc(String(raw)) + '">' + inner + '</button></span>';
+};
+var minC = val("minC", sc.minC || 30), maxC = val("maxC", sc.maxC || minC), scanInt = val("scanInt", sc.scanInt || 30);
+var ssMin = Number(val("ssMin", sc.ssMin || 1440));
+var r0On = (sc.r0Only !== undefined && sc.r0Only !== null) ? !!sc.r0Only : !!val("r0Only", false);
+var wait = +st.mg.mgWait || 0, steps = +st.mg.betSteps || mg.rows.length || 1;
+var stake = Number((srvState.settings && srvState.settings.stake) || STAKE).toFixed(2);
+var payX = String(+st.mg.payX || 1.88), mult = num(st.mg.mgMult || 2.3);
+var bi = window._atBalInfo ? window._atBalInfo() : null;
+var balTxt = bi ? '<span style="color:' + pnlColor(bi.pnl) + '">' + money(bi.pnl) + (bi.cur === "USD" ? "$" : " " + _esc(bi.cur)) + '</span>' : _esc(window._atBal ? window._atBal() : "...");
+var body = (mg.rows.length ? mg.rows : [null]).map(function (x, i) {
+var n = i + 1, ord = n + (n === 1 ? "st" : (n === 2 ? "nd" : (n === 3 ? "rd" : "th")));
+var bet = i === 0 ? field("STARTING BET", "amt", "key", stake, stake) : fmt(x.bet);
+return '<div class="mgLn' + (i === mg.next ? " now" : "") + '"><span><i class="mgOrd">' + ord + '</i></span><span>' + bet + '</span><span>' + (x ? fmt(x.ret) : "-") + '</span><span>' + (x ? fmt(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + fmt(x.profit) : "-") + '</span></div>';
+}).join("");
+var nx = mg.rows[mg.next];
+var nextTxt = 'NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + (+st.mg.step || 0) + '/' + wait : '...'));
+var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div><span class="mgChip now">' + nextTxt + '</span></div>' +
+'<div class="mgSheet"><div class="mgBar">' +
+field("CYCLE MIN", "minC", "key", minC, "C" + _esc(String(minC))) +
+field("CYCLE MAX", "maxC", "key", maxC, "C" + _esc(String(maxC))) +
+field("SCAN INT", "scanInt", "key", scanInt, _esc(String(scanInt)) + "s") +
+field("SESSION", "ssMin", "sel", ssMin, _esc(_ssLbl(ssMin))) +
+field("R0 ONLY", "r0Only", "bool", r0On ? 1 : 0, r0On ? "ON" : "OFF", r0On) +
+field("SKIP LOSS", "mgWait", "key", wait, String(wait)) +
+field("TODAY P/L", "bal", "act", "", balTxt) +
+'</div><div class="mgHd">' +
+field("STEPS", "mgSteps", "key", steps, String(steps)) +
+field("MULTIPLIER", "mgMult", "key", mult, mult) +
+field("PAYOUT", "mgPayout", "key", payX, payX) +
+'<span>Money<br>Needed</span><span>Profit</span></div>' + body + '</div>';
+if (strip._h === html && !strip._dirty) return;
+var old = strip.querySelector(".mgSheet"), top = old ? old.scrollTop : 0;
 strip._h = html;
+strip._dirty = false;
 strip.innerHTML = html;
-strip.querySelector(".mgRow").scrollLeft = left;
+strip.querySelector(".mgSheet").scrollTop = top;
 var list = strip.querySelector(".mgDots");
 list.scrollTop = list.scrollHeight;
 }
@@ -316,6 +347,7 @@ if (strip) mgStrip(strip, dots, mg);
 if (st.mgOpen) mgModal(mg);
 if (st.dayOpen) renderDayModal();
 }
+window._atRender = renderPanel;
 setInterval(renderPanel, 1000);
 var mgHost = document.getElementById("atStrip");
 if (mgHost) mgHost.addEventListener("click", function (ev) {

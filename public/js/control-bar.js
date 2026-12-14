@@ -64,7 +64,7 @@ var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag =
 var _ucOrderKey = "wsUnifiedBarOrderV4";
 var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "mgMult", "mgWait", "mgSteps", "mgPayout", "bal", "log"];
 var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, bal: 1, log: 1 };
-var _ucHidden = { auto: 1, pairs: 1, log: 1 };
+var _ucHidden = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, bal: 1, log: 1 };
 var _ucSessFallback = [
 { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
 { value: 30, label: "30m" }, { value: 60, label: "1h" }, { value: 120, label: "2h" },
@@ -96,7 +96,8 @@ function _ucMg() { return (window._mg && window._mg()) || { mgMult: 2.3, mgWait:
 function _ucNum(v) { return String(+(+v).toFixed(2)); }
 function _ucFlashErr(key) {
 _ucErrKey = key; clearTimeout(_ucErrTimer); _ucSig = ""; _ucRender();
-_ucErrTimer = setTimeout(function () { if (_ucErrKey === key) { _ucErrKey = null; _ucSig = ""; _ucRender(); } }, 900);
+if (window._atRender) window._atRender();
+_ucErrTimer = setTimeout(function () { if (_ucErrKey === key) { _ucErrKey = null; _ucSig = ""; _ucRender(); if (window._atRender) window._atRender(); } }, 900);
 }
 function _ucParseVal(key, raw) {
 var s = String(raw || "").trim();
@@ -110,6 +111,8 @@ return null;
 }
 var n = Number(s.replace(/[$%xX]/g, "").replace(/[sS]+$/, "").trim());
 if (!s || !Number.isFinite(n)) return null;
+if (key === "mgSteps") n = n + (Number(_ucMg().mgWait) || 0);
+if (key === "mgPayout") n = Math.round((n - 1) * 10000) / 100;
 var patch = {}; patch[key] = n; return patch;
 }
 function _ucRestoreBtn(node, txt, attrName, attrVal) {
@@ -149,7 +152,7 @@ _ucRender();
 }
 function _ucStartInline(btn, key) {
 if (!btn || !btn.parentNode) return;
-var initVal = key === "amt" ? String(_ucStake()) : (key.indexOf("mg") === 0 ? String(_ucMg()[key]) : String(_lpSettingVal(key) == null ? "" : _lpSettingVal(key)));
+var initVal = btn.getAttribute("data-uc-val") || (key === "amt" ? String(_ucStake()) : (key.indexOf("mg") === 0 ? String(_ucMg()[key]) : String(_lpSettingVal(key) == null ? "" : _lpSettingVal(key))));
 var inp = document.createElement("input");
 inp.type = "text"; inp.className = "ucIn"; inp.value = initVal; inp.title = btn.title || "";
 inp.setAttribute("autocomplete", "off"); inp.setAttribute("spellcheck", "false"); inp.setAttribute("inputmode", "decimal");
@@ -416,5 +419,23 @@ _ucPairsRender();
 }
 window._ucFlashErr = _ucFlashErr;
 window._ucRender = _ucRender;
+window._ucErr = function () { return _ucErrKey; };
+var cardEl = document.getElementById("atStrip");
+if (cardEl) cardEl.addEventListener("click", function (ev) {
+var b = ev.target && ev.target.closest ? ev.target.closest("button[data-uc-id]") : null;
+if (!b || _ucHasActiveEdit(cardEl)) return;
+var key = b.getAttribute("data-uc-key"), selKey = b.getAttribute("data-uc-sel"), boolKey = b.getAttribute("data-uc-bool");
+cardEl._dirty = true;
+if (key) { _ucStartInline(b, key); return; }
+if (selKey) { _ucStartSelect(b, selKey); return; }
+if (boolKey) {
+var scBool = srvState.scan || {};
+var curBool = (scBool[boolKey] !== undefined && scBool[boolKey] !== null) ? !!scBool[boolKey] : !!_lpSettingVal(boolKey);
+var patch = {}; patch[boolKey] = !curBool;
+srvControl({ action: "set_settings", patch: patch });
+return;
+}
+if (b.getAttribute("data-uc-act") === "bal" && window._atBalClick) window._atBalClick();
+});
 _ucRender();
 })();

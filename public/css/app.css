@@ -95,6 +95,24 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .mgChip.now{background:var(--blue);}
 .mgRow>.mgChip{grid-column:1/-1;min-width:0;padding-top:2px;padding-bottom:2px;white-space:normal!important;}
 .mgRow>.mgChip:nth-last-child(-n+2){grid-column:auto;}
+.mgTop{display:flex;align-items:center;gap:8px;}
+.mgTop>.mgDots{flex:1 1 0;min-width:0;}
+.mgTop>.mgChip{flex:0 0 auto;}
+.mgSheet{width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(160,180,255,.3);border-radius:12px;background:linear-gradient(135deg,#1D3B57,#18203E 45%,#2C1F5A);color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;}
+.mgSheet::-webkit-scrollbar{display:none;}
+.mgBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:4px;padding:4px 6px;border-bottom:var(--bw) solid var(--ln);}
+.mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;text-align:center;border-bottom:var(--bw) solid var(--ln);}
+.mgHd{padding:4px 0;color:#C3CCDD;background:rgba(255,255,255,.05);}
+.mgLn{min-height:19px;padding:1px 0;}
+.mgLn:last-child{border-bottom:0;}
+.mgLn.now{background:rgba(2,111,211,.6);}
+.mgOrd{display:inline-block;min-width:40px;padding:0 8px;border:var(--bw) solid #1F5F8B;border-radius:999px;background:#17405E;color:#BFE3FF;font-style:normal;font-size:10px;line-height:14px;}
+.mgF{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;min-width:0;}
+.mgF>small{font-size:8.5px;letter-spacing:.04em;color:#C3CCDD;white-space:nowrap;}
+#atStrip .ucBtn,#atStrip .ucIn,#atStrip .ucSel{width:min(96px,100%);height:20px;border:var(--bw) solid var(--ln);border-radius:7px;background:#121C2E;color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;text-align:center;text-align-last:center;outline:none;cursor:pointer;}
+#atStrip .ucIn{cursor:text;user-select:text;-webkit-user-select:text;border-color:var(--up);}
+#atStrip .ucBtn.on{background:var(--blue);}
+#atStrip .ucBtn.ucErr{background:var(--sig-dn);}
 #atMg{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.72);}
 #atMg.open{display:flex;}
 #atMg .mgCard{width:min(460px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf);border:var(--bw) solid var(--elev);border-radius:12px;overflow:hidden;color:#FFFFFF;}

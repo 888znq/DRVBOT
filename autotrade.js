@@ -312,7 +312,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const live = today().find(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
       const mgPair = live ? live.sym : (tp ? tp.pair : "");
       const vOut = vpend.map(v => ({ pair: v.pair, up: v.up, end: v.day + v.xi, step: (steps[v.pair] || 0) + 1 }));
-      const mg = { mgMult: Number(cfg().mgMult), mgSteps: lossCap(), mgWait: waitN(), mgPayout: minPay(), ladder: lad, steps, pair: mgPair, step: steps[mgPair] || 0, virtual: vOut };
+      const mg = { mgMult: Number(cfg().mgMult), mgSteps: lossCap(), mgWait: waitN(), mgPayout: minPay(), betSteps: lad.length, payX: Math.round((1 + minPay() / 100) * 10000) / 10000, ladder: lad, steps, pair: mgPair, step: steps[mgPair] || 0, virtual: vOut };
       const locks2 = { REV: slots.REV ? toSig(slots.REV) : null, MOM: slots.MOM ? toSig(slots.MOM) : null };
       const whyOut = {};
       for (const k of Object.keys(whyMap)) if (Date.now() - whyMap[k].at < 5000) whyOut[k] = { pair: whyMap[k].pair, why: whyMap[k].why };
