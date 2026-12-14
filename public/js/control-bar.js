@@ -33,11 +33,14 @@ ms.textContent = "#rangePill{align-self:stretch!important;width:100%!important;b
 document.head.appendChild(ms);
 var yi = function () {
 try {
+if (pd.querySelector("#bar button[data-hid]")) return;
 var bs = Array.prototype.filter.call(pd.querySelectorAll("#bar button"), function (b) {
-return window.parent.getComputedStyle(b).display !== "none";
+return b.getClientRects().length > 0;
 });
-var pb = bs[bs.length - 1];
-if (pb && bs.length > 1 && pb.textContent !== "\u2B06\uFE0E") pb.textContent = "\u2B06\uFE0E";
+if (bs.length > 2) bs.slice(-2).forEach(function (b) {
+b.setAttribute("data-hid", "1");
+b.style.setProperty("display", "none", "important");
+});
 } catch (e3) {}
 };
 yi();
