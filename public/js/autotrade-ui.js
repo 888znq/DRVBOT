@@ -231,13 +231,14 @@ for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.005) return 
 return "";
 }
 function mgStrip(strip, dots, mg) {
+var fit = ' style="flex:1 0 auto;white-space:nowrap;padding-left:8px;padding-right:8px"';
 var chips = mg.rows.map(function (x, i) {
-return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"><b>' + (i + 1) + '</b> ' + x.bet.toFixed(2) + '</span>';
+return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"' + fit + '><b>' + (i + 1) + ' -</b> BET ' + x.bet.toFixed(2) + ' \u00B7 PAY ' + x.ret.toFixed(2) + ' \u00B7 NEED ' + x.need.toFixed(2) + ' \u00B7 PROFIT <span style="color:' + pnlColor(x.profit) + '">' + money(x.profit) + '</span></span>';
 }).join("");
 var last = mg.rows[mg.rows.length - 1], nx = mg.rows[mg.next];
-var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" title="Open full calculator table">' + chips +
-'<span class="mgChip">NEED ' + (last ? last.need.toFixed(2) : "0.00") + '$</span>' +
-'<span class="mgChip now">NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + (+st.mg.step || 0) + '/' + (+st.mg.mgWait || 0) : '...')) + '</span></button>';
+var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" style="overflow-x:auto;justify-content:flex-start" title="Open full calculator table">' + chips +
+'<span class="mgChip"' + fit + '>NEED ' + (last ? last.need.toFixed(2) : "0.00") + '$</span>' +
+'<span class="mgChip now"' + fit + '>NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + (+st.mg.step || 0) + '/' + (+st.mg.mgWait || 0) : '...')) + '</span></button>';
 if (strip._h === html) return;
 var oldRow = strip.querySelector(".mgRow"), left = oldRow ? oldRow.scrollLeft : 0;
 strip._h = html;
@@ -322,6 +323,12 @@ if (!(ev.target && ev.target.closest && ev.target.closest(".mgRow"))) return;
 st.mgOpen = true;
 renderPanel();
 });
+if (mgHost) mgHost.addEventListener("wheel", function (ev) {
+var row = ev.target && ev.target.closest ? ev.target.closest(".mgRow") : null;
+if (!row || row.scrollWidth <= row.clientWidth) return;
+ev.preventDefault();
+row.scrollLeft += ev.deltaY || ev.deltaX;
+}, { passive: false });
 var navBox = document.getElementById("atPanel");
 if (navBox) navBox.addEventListener("click", function (ev) {
 var dy = ev.target && ev.target.closest ? ev.target.closest("[data-day]") : null;
