@@ -49,9 +49,9 @@ setInterval(yi, 700);
 })();
 (function () {
 var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag = null, _ucSuppressClickUntil = 0;
-var _ucOrderKey = "wsUnifiedBarOrderV3";
-var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "maxLoss", "minDur", "sigAge", "bal", "log"];
-var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, maxLoss: 1, minDur: 1, sigAge: 1, bal: 1, log: 1 };
+var _ucOrderKey = "wsUnifiedBarOrderV4";
+var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "mgMult", "mgSteps", "mgPayout", "maxLoss", "minDur", "sigAge", "bal", "log"];
+var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgSteps: 1, mgPayout: 1, maxLoss: 1, minDur: 1, sigAge: 1, bal: 1, log: 1 };
 var _ucHidden = { auto: 1, pairs: 1, maxLoss: 1, minDur: 1, sigAge: 1, log: 1 };
 var _ucSessFallback = [
 { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
@@ -74,8 +74,9 @@ function _ucSaveOrder() { try { localStorage.setItem(_ucOrderKey, JSON.stringify
 function _ucStake() {
 var s = srvState.settings && srvState.settings.stake;
 if (s !== undefined && s !== null && isFinite(+s)) return +s;
-return window._atAmt ? window._atAmt() : 1;
+return window._atAmt ? window._atAmt() : 0.35;
 }
+function _ucMg() { return (window._mg && window._mg()) || { mgMult: 2.3, mgSteps: 8, mgPayout: 88 }; }
 function _ucNum(v) { return String(+(+v).toFixed(2)); }
 function _ucFlashErr(key) {
 _ucErrKey = key; clearTimeout(_ucErrTimer); _ucSig = ""; _ucRender();
@@ -91,7 +92,7 @@ if (rng) return { minC: +rng[1], maxC: +rng[2] };
 if (/^\d+$/.test(cleanC)) { var cp = {}; cp[key] = +cleanC; return cp; }
 return null;
 }
-var n = Number(s.replace(/\$/g, "").replace(/[sS]+$/, "").trim());
+var n = Number(s.replace(/[$%xX]/g, "").replace(/[sS]+$/, "").trim());
 if (!s || !Number.isFinite(n)) return null;
 var patch = {}; patch[key] = n; return patch;
 }
@@ -124,13 +125,15 @@ if (!patch) { _ucRestoreBtn(inp, origTxt, "data-uc-key", key); _ucFlashErr(key);
 _ucRestoreBtn(inp, raw, "data-uc-key", key);
 _ucSig = "";
 srvControl({ action: "set_settings", patch: patch }).then(function (res) {
-if (!res || !res.ok || res.saved === false) _ucFlashErr(key);
-else _ucRender();
+if (!res || !res.ok || res.saved === false) { _ucFlashErr(key); return; }
+if (key.indexOf("mg") === 0) _ucMg()[key] = patch[key];
+_ucSig = "";
+_ucRender();
 });
 }
 function _ucStartInline(btn, key) {
 if (!btn || !btn.parentNode) return;
-var initVal = key === "amt" ? String(_ucStake()) : String(_lpSettingVal(key) == null ? "" : _lpSettingVal(key));
+var initVal = key === "amt" ? String(_ucStake()) : (key.indexOf("mg") === 0 ? String(_ucMg()[key]) : String(_lpSettingVal(key) == null ? "" : _lpSettingVal(key)));
 var inp = document.createElement("input");
 inp.type = "text"; inp.className = "ucIn"; inp.value = initVal; inp.title = btn.title || "";
 inp.setAttribute("autocomplete", "off"); inp.setAttribute("spellcheck", "false"); inp.setAttribute("inputmode", "decimal");
@@ -227,6 +230,7 @@ if (!Number.isFinite(ssMin)) ssMin = (sc.ssMin !== undefined && sc.ssMin !== nul
 var r0On = (sc.r0Only !== undefined && sc.r0Only !== null) ? !!sc.r0Only : !!_lpSettingVal("r0Only");
 var bl = window._atBal ? window._atBal() : "...";
 var amtV = _ucStake();
+var mgV = _ucMg();
 var autoOn = !!_lpSettingVal("autoTrade");
 var maxLoss = Number(_lpSettingVal("maxLoss")) || 0;
 var minDur = Number(_lpSettingVal("minDuration")) || 0;
@@ -247,6 +251,9 @@ scanInt: '<button type="button" class="ucBtn' + (_ucErrKey === "scanInt" ? " ucE
 ssMin: '<button type="button" class="ucBtn' + (_ucErrKey === "ssMin" ? " ucErr" : "") + '" data-uc-id="ssMin" data-uc-sel="ssMin" title="Click: Select Session | Hold: Move">' + _esc(_ssLbl(ssMin)) + '</button>',
 r0Only: '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-id="r0Only" data-uc-bool="r0Only" title="Click: Toggle R0 | Hold: Move">R0</button>',
 amt: '<button type="button" class="ucBtn' + (_ucErrKey === "amt" ? " ucErr" : "") + '" data-uc-id="amt" data-uc-key="amt" title="Click: Edit Trade Amount | Hold: Move">' + Number(amtV).toFixed(2) + ' $</button>',
+mgMult: '<button type="button" class="ucBtn' + (_ucErrKey === "mgMult" ? " ucErr" : "") + '" data-uc-id="mgMult" data-uc-key="mgMult" title="Click: Edit Multiplier | Hold: Move">' + _ucNum(mgV.mgMult) + 'x</button>',
+mgSteps: '<button type="button" class="ucBtn' + (_ucErrKey === "mgSteps" ? " ucErr" : "") + '" data-uc-id="mgSteps" data-uc-key="mgSteps" title="Click: Edit Steps | Hold: Move">' + _ucNum(mgV.mgSteps) + ' STEPS</button>',
+mgPayout: '<button type="button" class="ucBtn' + (_ucErrKey === "mgPayout" ? " ucErr" : "") + '" data-uc-id="mgPayout" data-uc-key="mgPayout" title="Click: Edit Payout % | Hold: Move">' + _ucNum(mgV.mgPayout) + '%</button>',
 auto: '<button type="button" class="ucBtn' + (autoOn ? " on" : "") + '" data-uc-id="auto" data-uc-bool="autoTrade" title="Click: Auto Trade ' + (autoOn ? "ON (click to turn OFF)" : "OFF (click to turn ON)") + ' | Hold: Move">AUTO</button>',
 pairs: '<button type="button" class="ucBtn" data-uc-id="pairs" data-uc-act="pairs" title="Click: Choose Trade Pairs (' + _esc(pairsArr.join(", ")) + ') | Hold: Move">P' + pairsArr.length + '</button>',
 maxLoss: '<button type="button" class="ucBtn' + (_ucErrKey === "maxLoss" ? " ucErr" : "") + '" data-uc-id="maxLoss" data-uc-key="maxLoss" title="Click: Edit Daily Loss Limit, 0 = no limit | Hold: Move">' + (maxLoss > 0 ? "L" + _ucNum(maxLoss) + "$" : "L OFF") + '</button>',
@@ -256,7 +263,7 @@ bal: '<button type="button" class="ucBtn" data-uc-id="bal" data-uc-act="bal" tit
 log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>'
 };
 var ordered = _ucOrderedIds();
-var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + balHtml + "|" + amtV + "|" + (autoOn ? 1 : 0) + "|" + maxLoss + "|" + minDur + "|" + sigAge + "|" + pairsArr.join(",");
+var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + balHtml + "|" + amtV + "|" + (autoOn ? 1 : 0) + "|" + maxLoss + "|" + minDur + "|" + sigAge + "|" + pairsArr.join(",") + "|" + mgV.mgMult + "|" + mgV.mgSteps + "|" + mgV.mgPayout;
 if (structSig !== _ucSig) {
 _ucSig = structSig;
 pillEl.innerHTML = ordered.map(function (id) { return itemMap[id]; }).join("");

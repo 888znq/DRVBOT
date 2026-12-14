@@ -20,7 +20,7 @@ const BT = BOT.trade || {};
 const FB_URL = process.env.SETTINGS_FB_URL || "";
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DATA_FILE = path.join(DATA_DIR, "settings.json");
-const SCHEMA_VER = 11;
+const SCHEMA_VER = 12;
 const FALLBACK_PAIRS = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
 
 const SESSION_OPTIONS = [
@@ -33,7 +33,8 @@ const SESSION_OPTIONS = [
 // Safe built-in values, used if botsettings.js is missing or invalid.
 const FACTORY = {
   minC: 30, maxC: 30, scanInt: 30, ssMin: 1440, r0Only: false,
-  autoTrade: true, stake: 1, maxLoss: 0, minDuration: 15, signalMaxAge: 25, pairs: FALLBACK_PAIRS.slice()
+  autoTrade: true, stake: 0.35, maxLoss: 0, minDuration: 15, signalMaxAge: 25, pairs: FALLBACK_PAIRS.slice(),
+  mgMult: 2.3, mgSteps: 8, mgPayout: 88
 };
 
 // What botsettings.js asks for (validated at start-up; falls back to FACTORY if rejected).
@@ -41,7 +42,7 @@ function botDefaults() {
   const d = {};
   const take = (src, k) => { if (src[k] !== undefined && src[k] !== null) d[k] = src[k]; };
   ["minC", "maxC", "scanInt", "ssMin", "r0Only"].forEach(k => take(BS, k));
-  ["autoTrade", "stake", "maxLoss", "minDuration", "signalMaxAge", "pairs"].forEach(k => take(BT, k));
+  ["autoTrade", "stake", "maxLoss", "minDuration", "signalMaxAge", "pairs", "mgMult", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
   d.autoTrade = true;   // AUTO button is hidden in the UI, so Auto Trade is always on by default
   return d;
 }
@@ -57,7 +58,10 @@ const SETTINGS_SCHEMA = [
   { key: "maxLoss", label: "DAILY LOSS LIMIT", type: "number", min: 0, max: 1000000, decimals: 2, step: 0.01, unit: "$", default: FACTORY.maxLoss, persist: true, editable: true },
   { key: "minDuration", label: "MIN DURATION", type: "int", min: 1, max: 3600, step: 1, unit: "s", default: FACTORY.minDuration, persist: true, editable: true },
   { key: "signalMaxAge", label: "SIGNAL MAX AGE", type: "int", min: 1, max: 3600, step: 1, unit: "s", default: FACTORY.signalMaxAge, persist: true, editable: true },
-  { key: "pairs", label: "TRADE PAIRS", type: "list", options: FALLBACK_PAIRS.slice(), default: FACTORY.pairs.slice(), persist: true, editable: true }
+  { key: "pairs", label: "TRADE PAIRS", type: "list", options: FALLBACK_PAIRS.slice(), default: FACTORY.pairs.slice(), persist: true, editable: true },
+  { key: "mgMult", label: "MULTIPLIER", type: "number", min: 1, max: 10, decimals: 2, step: 0.01, unit: "x", default: FACTORY.mgMult, persist: true, editable: true },
+  { key: "mgSteps", label: "STEPS", type: "int", min: 1, max: 30, step: 1, default: FACTORY.mgSteps, persist: true, editable: true },
+  { key: "mgPayout", label: "PAYOUT", type: "number", min: 1, max: 1000, decimals: 2, step: 0.01, unit: "%", default: FACTORY.mgPayout, persist: true, editable: true }
 ];
 
 function clone(v) { return Array.isArray(v) ? v.slice() : v; }
@@ -305,6 +309,7 @@ function createSettings(ctx) {
       const stored = Object.assign({}, j.profiles.DRV);
       if (ver < 9) delete stored.ssMin;
       if (ver < 11) delete stored.pairs;   // pair list grew to 29 and the PAIRS button is hidden
+      if (ver < 12) delete stored.stake;   // trade amount default moved to 0.35
       stored.autoTrade = true;   // AUTO button is hidden, so a previously saved OFF must not stick
       await applyStored(stored, fromFb ? "firebase" : "file");
       loadedAny = true;

@@ -9,7 +9,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const APP_ID = process.env.DERIV_APP_ID || "", TOKEN = process.env.API_TOKEN || "";
   const cfg = () => settings.getValues();
   const on = () => cfg().autoTrade === true;
-  const stake = () => { const s = Number(cfg().stake); return s >= MIN_AMT ? s : 1; };
+  const stake = () => { const s = Number(cfg().stake); return s >= MIN_AMT ? s : MIN_AMT; };
   let ws = null, bal = null, cur = "USD", rid = 1;
   let loaded = false, res = null, nextScan = 0, sig = "";
   const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map(), pays = new Map();
@@ -187,7 +187,8 @@ exports.create = function ({ pairs, log, settings, data }) {
       const tp = all.length ? all[0] : (res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null);
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < MIN_PAY }]));
-      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
+      const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: Number(cfg().mgPayout) };
+      return { bal, cur, stake: stake(), mg, auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
     }
   };
 };

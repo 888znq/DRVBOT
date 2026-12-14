@@ -1,13 +1,16 @@
 // Auto-trade panel (#atPanel), day history modal (#atDay), live trade overlay (#atLive), and window.onload boot.
 window._drvPairs = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
 (function () {
-var APP_ID = "", BASE = "https://api.derivws.com", STAKE = 1, MAX_LOSS = 10, MIN_DUR = 15, TOKEN = "";
+var APP_ID = "", BASE = "https://api.derivws.com", STAKE = 0.35, MAX_LOSS = 10, MIN_DUR = 15, TOKEN = "";
 var st = { on: true, token: TOKEN === "PASTE_TOKEN_HERE" ? "" : TOKEN, ws: null, ready: false, busy: false, cur: "USD", bal: null, pnl: 0, day: "", lbl: "", rid: 1, cb: {}, c: {}, q: [] };
 function refresh() { if (window._ucRender) window._ucRender(); renderPanel(); }
 var AMT_KEY = "wsTradeAmt", MIN_AMT = 0.35;
 st.trades = [];
 st.sessions = null;
 st.dayOpen = false;
+st.mg = { mgMult: 2.3, mgSteps: 8, mgPayout: 88 };
+st.mgOpen = false;
+window._mg = function () { return st.mg; };
 try {
 var savedAmt = +localStorage.getItem(AMT_KEY);
 if (isFinite(savedAmt) && savedAmt >= MIN_AMT) STAKE = savedAmt;
@@ -160,6 +163,66 @@ return '<div class="atlRow" style="border-color:' + color + '"><span>' + side + 
 }).join("");
 if (box._h !== html) { box._h = html; box.innerHTML = html; }
 }
+function mgPlan(seq) {
+var mult = +st.mg.mgMult || 2.3, steps = Math.max(1, +st.mg.mgSteps || 8), rate = (+st.mg.mgPayout || 88) / 100;
+var rows = [], need = 0, i, bet, ret;
+for (i = 0; i < steps; i++) {
+bet = Math.max(MIN_AMT, Math.round(STAKE * Math.pow(mult, i) * 100) / 100);
+need = Math.round((need + bet) * 100) / 100;
+ret = Math.round(bet * (1 + rate) * 100) / 100;
+rows.push({ bet: bet, ret: ret, need: need, profit: Math.round((ret - need) * 100) / 100 });
+}
+var k = 0, sim = 0, busts = 0, at = [];
+seq.forEach(function (r) {
+at.push(k + 1);
+if (r.status === "WON") { sim += rows[k].ret - rows[k].bet; k = 0; return; }
+sim -= rows[k].bet;
+k++;
+if (k >= steps) { k = 0; busts++; }
+});
+return { rows: rows, at: at, next: k, sim: Math.round(sim * 100) / 100, busts: busts };
+}
+function mgStrip(strip, dots, mg) {
+var chips = mg.rows.map(function (x, i) {
+return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"><b>' + (i + 1) + '</b> ' + x.bet.toFixed(2) + '</span>';
+}).join("");
+var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" title="Open full calculator table">' + chips +
+'<span class="mgChip">NEED ' + mg.rows[mg.rows.length - 1].need.toFixed(2) + '$</span>' +
+'<span class="mgChip" style="color:' + pnlColor(mg.sim) + '">SIM ' + money(mg.sim) + '$' + (mg.busts ? " BUST " + mg.busts : "") + '</span></button>';
+if (strip._h === html) return;
+var oldRow = strip.querySelector(".mgRow"), left = oldRow ? oldRow.scrollLeft : 0;
+strip._h = html;
+strip.innerHTML = html;
+strip.querySelector(".mgRow").scrollLeft = left;
+var list = strip.querySelector(".mgDots");
+list.scrollTop = list.scrollHeight;
+}
+function mgModal(mg) {
+var el = document.getElementById("atMg");
+if (!el) {
+el = document.createElement("div");
+el.id = "atMg";
+el.addEventListener("click", function (ev) {
+if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-mg-close]"))) {
+st.mgOpen = false;
+el.classList.remove("open");
+}
+});
+document.body.appendChild(el);
+}
+var body = mg.rows.map(function (x, i) {
+return '<tr' + (i === mg.next ? ' class="now"' : '') + '><td>' + (i + 1) + '</td><td>' + x.bet.toFixed(2) + '</td><td>' + x.ret.toFixed(2) + '</td><td>' + x.need.toFixed(2) + '</td><td style="color:' + pnlColor(x.profit) + '">' + money(x.profit) + '</td></tr>';
+}).join("");
+var html = '<div class="mgCard"><div class="mgHead"><span>MARTINGALE ' + (+st.mg.mgMult) + 'x | ' + (+st.mg.mgPayout) + '%</span><button type="button" class="atpNav" data-mg-close="1" title="Close">\u00D7</button></div>' +
+'<div class="mgBody"><table><thead><tr><th>STEP</th><th>BET</th><th>PAYOUT</th><th>NEEDED</th><th>PROFIT</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
+if (el._h !== html) {
+var prev = el.querySelector(".mgBody"), top = prev ? prev.scrollTop : 0;
+el._h = html;
+el.innerHTML = html;
+el.querySelector(".mgBody").scrollTop = top;
+}
+el.classList.add("open");
+}
 function renderPanel() {
 ensureDayStyle();
 renderLive();
@@ -193,18 +256,22 @@ box.innerHTML = html;
 Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = pt[i] || 0; });
 }
 seq.sort(function (a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); });
-var dots = seq.map(function (r) {
-return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + '"></i>';
+var mg = mgPlan(seq);
+var dots = seq.map(function (r, i) {
+return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | STEP ' + mg.at[i] + ' BET ' + mg.rows[mg.at[i] - 1].bet.toFixed(2) + '">' + mg.at[i] + '</i>';
 }).join("");
 var strip = document.getElementById("atStrip");
-if (strip && strip._h !== dots) {
-strip._h = dots;
-strip.innerHTML = dots;
-strip.scrollTop = strip.scrollHeight;
-}
+if (strip) mgStrip(strip, dots, mg);
+if (st.mgOpen) mgModal(mg);
 if (st.dayOpen) renderDayModal();
 }
 setInterval(renderPanel, 1000);
+var mgHost = document.getElementById("atStrip");
+if (mgHost) mgHost.addEventListener("click", function (ev) {
+if (!(ev.target && ev.target.closest && ev.target.closest(".mgRow"))) return;
+st.mgOpen = true;
+renderPanel();
+});
 var navBox = document.getElementById("atPanel");
 if (navBox) navBox.addEventListener("click", function (ev) {
 var dy = ev.target && ev.target.closest ? ev.target.closest("[data-day]") : null;
@@ -440,6 +507,7 @@ fetch("/trade", { cache: "no-store" }).then(function (r) { return r.json(); }).t
 st.trades = Array.isArray(j.trades) ? j.trades : [];
 st.sessions = j.sessions || null;
 st.bal = j.bal; st.cur = j.cur; st.lbl = j.label; STAKE = j.stake;
+if (j.mg) st.mg = j.mg;
 window._srvTop = j.top || null; window._srvTopAt = Date.now();
 window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt = Date.now();
 window._pay = j.pay || {};

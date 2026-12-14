@@ -81,9 +81,22 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .atpNav.wide{width:auto;padding:0 8px;}
 #atStrip{flex:0 0 auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;height:34px;padding:5px 8px;overflow-y:auto;scrollbar-width:none;background:var(--surf);border-radius:12px;}
 #atStrip::-webkit-scrollbar{display:none;}
-.atDot{display:block;flex:0 0 auto;width:10px;height:10px;border-radius:50%;}
+.atDot{display:block;flex:0 0 auto;width:16px;height:16px;border-radius:50%;font:700 9px/16px 'Roboto Mono',monospace;text-align:center;color:#0B0E14;}
 .atDot.g{background:var(--sig-up);}
 .atDot.r{background:var(--sig-dn);}
+#atStrip{height:auto;flex-direction:column;flex-wrap:nowrap;overflow:hidden;}
+.mgDots{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;max-height:36px;overflow-y:auto;scrollbar-width:none;}
+.mgRow{display:flex;gap:3px;width:100%;overflow-x:auto;scrollbar-width:none;border:0;background:transparent;cursor:pointer;outline:none;}
+.mgDots::-webkit-scrollbar,.mgRow::-webkit-scrollbar{display:none;}
+.mgChip{flex:1 0 auto;padding:4px 6px;border-radius:6px;background:var(--elev);color:#FFFFFF;font:600 10px 'Roboto Mono',monospace;text-align:center;white-space:nowrap;}
+.mgChip.now{background:var(--blue);}
+#atMg{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.72);}
+#atMg.open{display:flex;}
+#atMg .mgCard{width:min(460px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf);border:var(--bw) solid var(--elev);border-radius:12px;overflow:hidden;color:#FFFFFF;}
+#atMg .mgHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--elev);font-size:12px;font-weight:700;}
+#atMg .mgBody{flex:1 1 auto;overflow-y:auto;}
+#atMg th,#atMg td{height:auto;padding:7px 4px;font-size:11px;line-height:1.3;text-align:center;color:#FFFFFF;}
+#atMg tbody tr.now>td{background:var(--blue);}
 #atLive{position:absolute;top:62px;left:12px;z-index:20;display:flex;flex-direction:column;gap:4px;pointer-events:none;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .atlRow{display:grid;grid-template-columns:50px 68px 54px 52px 50px;gap:8px;padding:4px 10px;background:rgba(20,26,35,.92);border:1px solid;border-radius:8px;}
 #canvas-viewport{border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 6px 20px rgba(0,0,0,.35);}
