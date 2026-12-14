@@ -107,6 +107,29 @@ return w;
 function proGlow(ctx, dpr, k, alpha) {
 ctx.save(); ctx.globalAlpha = alpha; ctx.lineWidth = 1; ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); ctx.stroke(); ctx.restore();
 }
+function proDayMark(ctx, x, y, w, h) {
+var d = window._atDayInfo ? window._atDayInfo() : null;
+if (!d) return;
+var n = Math.round((+d.total || 0) * 100) / 100;
+var amount = (n > 0 ? "+" : "") + (n || 0).toFixed(2) + "$";
+var head = "TODAY " + (n < 0 ? "LOSS" : (n > 0 ? "PROFIT" : "P/L"));
+var foot = d.wins + "W " + d.losses + "L" + (d.count ? " " + Math.round(d.wins / d.count * 100) + "%" : "");
+ctx.save();
+ctx.textAlign = "center"; ctx.textBaseline = "middle";
+ctx.fillStyle = n < 0 ? "rgba(220,38,38,.18)" : (n > 0 ? "rgba(21,128,61,.18)" : "rgba(15,23,42,.12)");
+var fit = function (t, max) {
+ctx.font = "700 100px " + MONO;
+return Math.max(8, Math.floor(Math.min(max, w * 0.98 / ctx.measureText(t).width * 100)));
+};
+var big = fit(amount, h * 0.6);
+var top = fit(head, Math.min(h * 0.18, big * 0.5));
+var bot = fit(foot, Math.min(h * 0.22, big * 0.6));
+var cx = x + w / 2, cy = y + (h - top - big - bot) / 2;
+ctx.font = "700 " + top + "px " + MONO; ctx.fillText(head, cx, cy + top / 2);
+ctx.font = "700 " + big + "px " + MONO; ctx.fillText(amount, cx, cy + top + big / 2);
+ctx.font = "700 " + bot + "px " + MONO; ctx.fillText(foot, cx, cy + top + big + bot / 2);
+ctx.restore();
+}
 function tcProDraw(ctx, W, H, dpr) {
 var sc = srvState.scan || {}, all = window._drvPairs || [];
 var topRows = Array.isArray(sc.pairBest) ? sc.pairBest.filter(function (x) { return !!x && !!x.pair; }) : [];
@@ -214,8 +237,7 @@ var mid = (yr.lo + yr.hi) / 2, half = Math.max(1e-9, (yr.hi - yr.lo) / 2 / PRO.y
 lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
-ctx.fillStyle = "rgba(15,23,42,.045)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
-ctx.fillText(focus ? getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
+proDayMark(ctx, x0, y0, plotW, y1 - y0);
 var sx = xOf(sA);
 if (sx > x0) { ctx.fillStyle = "rgba(15,23,42,.035)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
 var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
