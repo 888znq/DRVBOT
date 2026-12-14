@@ -3,7 +3,7 @@
 // Every trade setting (autoTrade, stake, maxLoss, minDuration, signalMaxAge, pairs) is read LIVE from the settings store,
 // so a change made on the bottom bar applies on the very next tick.
 const fs = require("fs"), path = require("path"), vm = require("vm"), WebSocket = require("ws");
-const BASE = "https://api.derivws.com", MIN_AMT = 0.35, MIN_PAY = 80;
+const BASE = "https://api.derivws.com", MIN_AMT = 0.35, MIN_PAY = 85;
 
 exports.create = function ({ pairs, log, settings, data }) {
   const APP_ID = process.env.DERIV_APP_ID || "", TOKEN = process.env.API_TOKEN || "";
