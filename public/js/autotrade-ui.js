@@ -136,14 +136,11 @@ return '<div class="atpCol"><div class="atpTitle" style="color:' + color + '">' 
 }
 window._atBalInfo = function () {
 if (st.lbl || st.bal === null || !isFinite(st.bal)) return null;
-var from = Math.floor(Date.now() / 86400000) * 86400000, pnl = 0, held = 0;
+var from = Math.floor(Date.now() / 86400000) * 86400000, pnl = 0;
 st.trades.forEach(function (r) {
-if (r.t < from) return;
-if (r.status === "WON" || r.status === "LOST") pnl += +r.profit || 0;
-else if (r.status === "OPEN") held += +r.amt || 0;
+if (r.t >= from && (r.status === "WON" || r.status === "LOST")) pnl += +r.profit || 0;
 });
-pnl = Math.round(pnl * 100) / 100;
-return { cur: st.cur, bal: st.bal, pnl: pnl, start: Math.round((st.bal - pnl + held) * 100) / 100 };
+return { cur: st.cur, pnl: Math.round(pnl * 100) / 100 };
 };
 function renderLive() {
 var box = document.getElementById("atLive");
@@ -412,11 +409,7 @@ refresh();
 if (!sent) st.busy = false;
 });
 };
-window._atBal = function () {
-if (st.lbl) return st.lbl;
-if (st.bal === null || !isFinite(st.bal)) return st.token ? "..." : "BAL";
-return (st.cur === "USD" ? "$" : "") + st.bal.toFixed(2);
-};
+window._atBal = function () { return st.lbl || "..."; };
 window._atBalClick = function () {
 if (!st.token) {
 var t = window.prompt("Deriv API token");

@@ -225,7 +225,7 @@ var scanInt = Number(_lpSettingVal("scanInt")) || sc.scanInt || 30;
 var ssMin = Number(_lpSettingVal("ssMin"));
 if (!Number.isFinite(ssMin)) ssMin = (sc.ssMin !== undefined && sc.ssMin !== null) ? +sc.ssMin : 1440;
 var r0On = (sc.r0Only !== undefined && sc.r0Only !== null) ? !!sc.r0Only : !!_lpSettingVal("r0Only");
-var bl = window._atBal ? window._atBal() : "BAL";
+var bl = window._atBal ? window._atBal() : "...";
 var amtV = _ucStake();
 var autoOn = !!_lpSettingVal("autoTrade");
 var maxLoss = Number(_lpSettingVal("maxLoss")) || 0;
@@ -238,7 +238,7 @@ var bi = window._atBalInfo ? window._atBalInfo() : null;
 if (bi) {
 var sfx = bi.cur === "USD" ? "$" : " " + bi.cur;
 var dcol = bi.pnl > 0 ? "var(--sig-up)" : (bi.pnl < 0 ? "var(--sig-dn)" : "#FFFFFF");
-balHtml = '<span style="color:var(--warn)">' + bi.start.toFixed(2) + sfx + '</span><span style="color:' + dcol + '">' + (bi.pnl < 0 ? "-" : "+") + Math.abs(bi.pnl).toFixed(2) + sfx + '</span>';
+balHtml = '<span style="color:' + dcol + '">' + (bi.pnl < 0 ? "-" : "+") + Math.abs(bi.pnl).toFixed(2) + sfx + '</span>';
 }
 var itemMap = {
 minC: '<button type="button" class="ucBtn' + (_ucErrKey === "minC" ? " ucErr" : "") + '" data-uc-id="minC" data-uc-key="minC" title="Click: Edit Min Cycle | Hold: Move">C' + minC + '</button>',
@@ -252,7 +252,7 @@ pairs: '<button type="button" class="ucBtn" data-uc-id="pairs" data-uc-act="pair
 maxLoss: '<button type="button" class="ucBtn' + (_ucErrKey === "maxLoss" ? " ucErr" : "") + '" data-uc-id="maxLoss" data-uc-key="maxLoss" title="Click: Edit Daily Loss Limit, 0 = no limit | Hold: Move">' + (maxLoss > 0 ? "L" + _ucNum(maxLoss) + "$" : "L OFF") + '</button>',
 minDur: '<button type="button" class="ucBtn' + (_ucErrKey === "minDuration" ? " ucErr" : "") + '" data-uc-id="minDur" data-uc-key="minDuration" title="Click: Edit Min Trade Duration (seconds left) | Hold: Move">D' + minDur + 's</button>',
 sigAge: '<button type="button" class="ucBtn' + (_ucErrKey === "signalMaxAge" ? " ucErr" : "") + '" data-uc-id="sigAge" data-uc-key="signalMaxAge" title="Click: Edit Signal Max Age (seconds) | Hold: Move">A' + sigAge + 's</button>',
-bal: '<button type="button" class="ucBtn ucBal" data-uc-id="bal" data-uc-act="bal" title="Start balance (yellow) and profit or loss since the daily reset | Hold: Move">' + balHtml + '</button>',
+bal: '<button type="button" class="ucBtn" data-uc-id="bal" data-uc-act="bal" title="Profit or loss since the daily reset | Hold: Move">' + balHtml + '</button>',
 log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>'
 };
 var ordered = _ucOrderedIds();
