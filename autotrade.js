@@ -261,7 +261,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const ex = pxAt(d.dayTicks[v.pair], v.xi);
       if (!(v.entry > 0) || !(ex > 0) || v.xi > 86399) continue;
       const win = v.up ? ex > v.entry : ex < v.entry;
-      virt.push({ t: v.t, sym: v.pair, st: win ? "WON" : "LOST" });
+      virt.push({ t: v.t, sym: v.pair, st: win ? "WON" : "LOST", n: v.n, exp: v.day + v.xi });
       if (virt.length > 500) virt.shift();
       log("VIRTUAL", v.pair + " " + (win ? "WON" : "LOST"));
     }
@@ -276,7 +276,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       if (sc < waitN()) {
         var vwhy = !on() ? "AUTO OFF" : (!loaded ? "HISTORY NOT LOADED" : "");
         if (vwhy) { note(x, id, vwhy); continue; }
-        vpend.push({ pair: x.pair, up: !!ctx._isBuyDir(x), t: now * 1000, day: d.day, xi: pl.idx + Number(x.c), entry: pxAt(d.dayTicks[x.pair], now - d.day) });
+        vpend.push({ pair: x.pair, up: !!ctx._isBuyDir(x), t: now * 1000, day: d.day, xi: pl.idx + Number(x.c), entry: pxAt(d.dayTicks[x.pair], now - d.day), n: sc + 1 });
         delete whyMap[x.type];
         done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
         locks.set(x.pair, start + Number(x.c));
@@ -316,7 +316,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const locks2 = { REV: slots.REV ? toSig(slots.REV) : null, MOM: slots.MOM ? toSig(slots.MOM) : null };
       const whyOut = {};
       for (const k of Object.keys(whyMap)) if (Date.now() - whyMap[k].at < 5000) whyOut[k] = { pair: whyMap[k].pair, why: whyMap[k].why };
-      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), slots: locks2, pay, why: whyOut };
+      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), skips: virt.filter(v => v.t >= day0() * 1000), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), slots: locks2, pay, why: whyOut };
     }
   };
 };

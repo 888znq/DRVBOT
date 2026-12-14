@@ -6,6 +6,7 @@ var st = { on: true, token: TOKEN === "PASTE_TOKEN_HERE" ? "" : TOKEN, ws: null,
 function refresh() { if (window._ucRender) window._ucRender(); renderPanel(); }
 var AMT_KEY = "wsTradeAmt", MIN_AMT = 0.35;
 st.trades = [];
+st.skips = [];
 st.sessions = null;
 st.dayOpen = false;
 st.mg = { mgMult: 2.3, mgSteps: 6, mgWait: 3, mgPayout: 88, step: 0, ladder: [], virtual: [] };
@@ -117,10 +118,12 @@ var footLeft = 'DAILY TOTAL' + (d.count ? ' \u00B7 ' + d.wins + 'W ' + d.losses 
 var total = d.total;
 if (st.dayView === "dots") {
 var seq = daySeq(), wins = 0, byPair = {};
+var all = seq.concat(skipList()).sort(bySettle);
 total = 0;
-seq.forEach(function (r) {
-var won = r.status === "WON", p = +r.profit || 0;
+all.forEach(function (r) {
 var g = byPair[r.sym] || (byPair[r.sym] = { wins: 0, losses: 0, pnl: 0, dots: "" });
+if (r.n) { g.dots += '<i class="atdDot" style="background:#FACC15;color:#0B0E14" title="' + skipTip(r) + '">' + r.n + '</i>'; return; }
+var won = r.status === "WON", p = +r.profit || 0;
 if (won) { wins++; g.wins++; } else g.losses++;
 total = Math.round((total + p) * 100) / 100;
 g.pnl = Math.round((g.pnl + p) * 100) / 100;
@@ -136,7 +139,7 @@ return '<div class="atdPairHead"><b>' + _esc(getPairDisplayName(s)) + '</b><span
 }).join("");
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
 footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '');
-rows = seq.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
+rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
 }
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
@@ -160,6 +163,12 @@ return (st.trades || []).filter(function (r) {
 return r.t >= from && (r.status === "WON" || r.status === "LOST");
 }).sort(function (a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); });
 }
+function skipList() {
+var from = Math.floor(Date.now() / 86400000) * 86400000;
+return (st.skips || []).filter(function (v) { return v.t >= from; });
+}
+function bySettle(a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); }
+function skipTip(v) { return hm(v.exp || v.t / 1000) + ' ' + _esc(getPairDisplayName(v.sym)) + ' SKIPPED ' + v.n + ' | ' + (v.st === "WON" ? "WOULD WIN" : "WOULD LOSE"); }
 function openDayModal(view) {
 st.dayView = view || "sess";
 st.dayOpen = true;
@@ -331,9 +340,9 @@ box._h = html;
 box.innerHTML = html;
 Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = pt[i] || 0; });
 }
-seq.sort(function (a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); });
 var mg = mgPlan();
-var dots = seq.map(function (r) {
+var dots = seq.concat(skipList().filter(function (v) { return sessKey(Math.floor(v.t / 1000)) === key; })).sort(bySettle).map(function (r) {
+if (r.n) return '<i class="atDot y" title="' + skipTip(r) + '">' + r.n + '</i>';
 return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
 }).join("");
 var strip = document.getElementById("atStrip");
@@ -585,6 +594,7 @@ return true;
 function poll() {
 fetch("/trade", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
 st.trades = Array.isArray(j.trades) ? j.trades : [];
+st.skips = Array.isArray(j.skips) ? j.skips : [];
 st.sessions = j.sessions || null;
 st.bal = j.bal; st.cur = j.cur; STAKE = j.stake;
 if (j.mg) st.mg = j.mg;
