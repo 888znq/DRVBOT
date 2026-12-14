@@ -27,6 +27,18 @@ ps.id = "mergeBarCtl";
 ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:5px!important;bottom:5px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:#2B3040!important;border:0!important;border-left:var(--bw,1.5px) solid rgba(255,255,255,.15)!important;border-radius:0 12px 12px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:#2B3040!important;color:#FFFFFF!important;caret-color:#2B99FF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:11px!important;font-weight:600!important;padding:0 8px!important;}#ins::placeholder{color:rgba(255,255,255,.50)!important;opacity:1!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:var(--bw,1.5px) solid rgba(255,255,255,.15)!important;border-radius:0!important;background:#353A4D!important;font-size:11px!important;font-weight:600!important;color:#FFFFFF!important;}#bar button *{color:#FFFFFF!important;font-size:11px!important;font-weight:600!important;}#toast,#pop{bottom:42px!important;}";
 pd.head.appendChild(ps);
 }
+var insBox = pd.getElementById("ins");
+var wipeIns = function () {
+try {
+if (!insBox || !insBox.value || pd.activeElement === insBox) return;
+insBox.value = "";
+insBox.dispatchEvent(new window.parent.Event("input", { bubbles: true }));
+} catch (e4) {}
+};
+if (insBox) insBox.setAttribute("autocomplete", "off");
+wipeIns();
+setTimeout(wipeIns, 600);
+setTimeout(wipeIns, 2000);
 var ms = document.createElement("style");
 ms.id = "mergeBarCtlIn";
 ms.textContent = "#rangePill{align-self:stretch!important;width:100%!important;box-sizing:border-box!important;padding-right:calc(clamp(180px,26vw,320px) + 5px)!important;border:0!important;border-radius:12px!important;}#tradePill,#tradePill>*{height:30px!important;}";
