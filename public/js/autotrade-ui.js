@@ -134,44 +134,6 @@ return '<div class="atpItem"><span>' + hm(r.t / 1000) + '</span><span>' + _esc(g
 }).join("");
 return '<div class="atpCol"><div class="atpTitle" style="color:' + color + '">' + title + ' ' + list.length + '</div>' + items + '</div>';
 }
-function pairDotsHtml(list) {
-var by = {}, order = [], out = "";
-function modeOf(h) {
-var k, bl = 0, bc = 0;
-for (k in h) { if (h[k] > bc || (h[k] === bc && +k < bl)) { bc = h[k]; bl = +k; } }
-return bc ? bl + " (" + bc + "x)" : "-";
-}
-function histOf(h) {
-var ks = Object.keys(h).map(Number).sort(function (a, b) { return a - b; });
-return ks.length ? ks.map(function (k) { return k + "\u00D7" + h[k]; }).join("  ") : "-";
-}
-(list || []).forEach(function (r) {
-if (r.status !== "WON" && r.status !== "LOST") return;
-var k = String(r.sym || "-");
-if (!by[k]) by[k] = [];
-by[k].push(r);
-});
-(window._drvPairs || []).forEach(function (p) { if (by[p]) order.push(p); });
-Object.keys(by).forEach(function (p) { if (order.indexOf(p) < 0) order.push(p); });
-if (!order.length) return '<div class="atpPB"><div class="atpSub">NO COMPLETED TRADES</div></div>';
-order.forEach(function (p) {
-var arr = by[p].slice().sort(function (a, b) { return a.t - b.t; });
-var runs = [], dots = "", ix = 0;
-arr.forEach(function (r) {
-var c = r.status === "WON" ? "g" : "r";
-if (runs.length && runs[runs.length - 1].c === c) runs[runs.length - 1].n++; else runs.push({ c: c, n: 1 });
-});
-runs.forEach(function (q) {
-var z, r;
-for (z = 0; z < q.n; z++, ix++) {
-r = arr[ix];
-dots += '<i class="atDot ' + q.c + (q.n >= 3 ? ' hot' : '') + '" title="' + hm(r.t / 1000) + ' ' + money(r.profit) + '"></i>';
-}
-});
-out += '<div class="atpPBk"><b class="atpPBn">' + _esc(getPairDisplayName(p)) + '</b><div class="atpPBd">' + dots + '</div></div>';
-});
-return '<div class="atpPB">' + out + '</div>';
-}
 window._atBalInfo = function () {
 if (st.lbl || st.bal === null || !isFinite(st.bal)) return null;
 var from = Math.floor(Date.now() / 86400000) * 86400000, pnl = 0, held = 0;
@@ -225,14 +187,23 @@ var totalColor = pnlColor(total);
 var html = '<div class="atpHead"><button type="button" class="atpNav" data-nav="-1" title="Previous Session"' + (sess <= 1 ? ' disabled' : '') + '>\u25C0\uFE0E</button>' +
 '<span>S' + sess + ' ' + hm(day0 + bounds.a) + ' - ' + hm(day0 + bounds.b - 1) + (open ? ' | OPEN ' + open : '') + '</span>' +
 '<button type="button" class="atpNav" data-nav="1" title="Next Session"' + (sess >= cur ? ' disabled' : '') + '>\u25B6\uFE0E</button></div>' +
-'<div class="atpCols atpCols2">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>' +
-pairDotsHtml(seq) +
+'<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>' +
 '<button type="button" class="atpTotal" data-day="1" title="Daily session breakdown (from ' + hm(day0) + ')" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</button>';
 if (box._h !== html) {
-var pt = Array.prototype.map.call(box.querySelectorAll(".atpCol, .atpPB"), function (c) { return c.scrollTop; });
+var pt = Array.prototype.map.call(box.querySelectorAll(".atpCol"), function (c) { return c.scrollTop; });
 box._h = html;
 box.innerHTML = html;
-Array.prototype.forEach.call(box.querySelectorAll(".atpCol, .atpPB"), function (c, i) { c.scrollTop = pt[i] || 0; });
+Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = pt[i] || 0; });
+}
+seq.sort(function (a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); });
+var dots = seq.map(function (r) {
+return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + '"></i>';
+}).join("");
+var strip = document.getElementById("atStrip");
+if (strip && strip._h !== dots) {
+strip._h = dots;
+strip.innerHTML = dots;
+strip.scrollTop = strip.scrollHeight;
 }
 if (st.dayOpen) renderDayModal();
 }
@@ -241,8 +212,6 @@ var navBox = document.getElementById("atPanel");
 if (navBox) navBox.addEventListener("click", function (ev) {
 var dy = ev.target && ev.target.closest ? ev.target.closest("[data-day]") : null;
 if (dy) { openDayModal(); return; }
-var sd = ev.target && ev.target.closest ? ev.target.closest("button[data-sdots]") : null;
-if (sd) { st.sdots = !st.sdots; renderPanel(); return; }
 var b = ev.target && ev.target.closest ? ev.target.closest("button[data-nav]") : null;
 if (!b || b.disabled) return;
 var next = Math.max(1, Math.min(navBox._cur, navBox._sess + Number(b.getAttribute("data-nav"))));

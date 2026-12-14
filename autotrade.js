@@ -64,7 +64,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     trades.set(c.contract_id, {
       id: c.contract_id, t, sym: c.underlying_symbol || old.sym || pairs.find(p => String(c.shortcode || "").toUpperCase().includes("_" + p.toUpperCase() + "_")) || "-",
       type: c.contract_type || old.type || String(c.shortcode || "").split("_")[0],
-      amt: Number(c.buy_price || old.amt || 0), exp: Number(c.date_expiry || old.exp || 0),
+      amt: Number(c.buy_price || old.amt || 0), exp: Number(c.date_expiry || old.exp || c.sell_time || 0),
       live: Number(c.profit || 0), profit, status: over ? (profit > 0 ? "WON" : "LOST") : "OPEN"
     });
   }
