@@ -137,7 +137,24 @@ function createSettings(ctx) {
   let storeReady = false;
   let retryTimer = null;
   let mode = "none";
+  var virt = [], restored = false;
   for (const f of schema) values[f.key] = clone(f.default);
+
+  function keepVirt(list) {
+    var seen = {};
+    virt = virt.concat(list).filter(v => {
+      if (!v || !(v.t > 0) || !v.sym || (v.st !== "WON" && v.st !== "LOST")) return false;
+      var k = v.t + "|" + v.sym;
+      if (seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    }).sort((a, b) => a.t - b.t).slice(-500);
+  }
+  function getVirt() { return virt; }
+  function addVirt(v) {
+    keepVirt([v]);
+    if (restored) save();
+  }
 
   function getValues() {
     const out = {};
@@ -218,7 +235,7 @@ function createSettings(ctx) {
   function save(attempt) {
     const cfg = {};
     for (const f of schema) if (f.persist) cfg[f.key] = clone(values[f.key]);
-    const payload = { schemaVer: SCHEMA_VER, profiles: { DRV: cfg }, updatedAt: Date.now() };
+    const payload = { schemaVer: SCHEMA_VER, profiles: { DRV: cfg }, virt, updatedAt: Date.now() };
     const fileOk = writeFile(payload);
     if (!fbUrl) return Promise.resolve(fileOk);
     if (!storeReady) {
@@ -301,8 +318,10 @@ function createSettings(ctx) {
     mode = fbUrl ? (storeReady ? "firebase" : "file (Firebase unreachable)") : "file";
     if (!j || typeof j !== "object") {
       log("SETTINGS", "no saved settings yet, using botsettings.js defaults | storage: " + mode);
+      restored = true;
       return false;
     }
+    if (j.virt) keepVirt(Object.values(j.virt));
     const ver = Number(j.schemaVer) || 1;
     let loadedAny = false;
     if (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") {
@@ -316,11 +335,12 @@ function createSettings(ctx) {
       loadedAny = true;
     }
     log("SETTINGS", "restored saved settings | storage: " + mode);
+    restored = true;
     if (ver < SCHEMA_VER) save();
     return loadedAny;
   }
 
-  return { values, schema, get, getValues, getSchema, getVersion, isLoaded, onChange, validate, apply, reset, load, save, persistence };
+  return { values, schema, get, getValues, getSchema, getVersion, isLoaded, onChange, validate, apply, reset, load, save, persistence, getVirt, addVirt };
 }
 
 module.exports = { createSettings, SETTINGS_SCHEMA, FB_URL };

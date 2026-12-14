@@ -18,7 +18,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map(), pays = new Map();
   const whyMap = {}, warned = new Set();
   let hfail = 0;
-  const virt = [], vpend = [];
+  const vpend = [];
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
@@ -35,7 +35,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const stepNow = () => {
     const cap = lossCap(), cut = day0() * 1000;
     const evs = today().filter(t => t.status === "WON" || t.status === "LOST").map(t => ({ t: t.t, st: t.status }))
-      .concat(virt.filter(v => v.t >= cut)).sort((a, b) => a.t - b.t);
+      .concat(settings.getVirt().filter(v => v.t >= cut)).sort((a, b) => a.t - b.t);
     let n = 0;
     for (const e of evs) n = e.st === "WON" ? 0 : (n + 1) % cap;
     return n;
@@ -235,8 +235,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const ex = pxAt(d.dayTicks[v.pair], v.xi);
       if (!(v.entry > 0) || !(ex > 0) || v.xi > 86399) continue;
       const win = v.up ? ex > v.entry : ex < v.entry;
-      virt.push({ t: v.t, sym: v.pair, st: win ? "WON" : "LOST", n: v.n, exp: v.day + v.xi });
-      if (virt.length > 500) virt.shift();
+      settings.addVirt({ t: v.t, sym: v.pair, st: win ? "WON" : "LOST", n: v.n, exp: v.day + v.xi });
       log("VIRTUAL", v.pair + " " + (win ? "WON" : "LOST"));
     }
     for (var x of armed()) {
@@ -289,7 +288,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const mg = { mgMult: Number(cfg().mgMult), mgSteps: lossCap(), mgWait: waitN(), mgPayout: minPay(), betSteps: lad.length, payX: Math.round((1 + minPay() / 100) * 10000) / 10000, ladder: lad, pair: mgPair, step, virtual: vOut };
       const whyOut = {};
       for (const k of Object.keys(whyMap)) if (Date.now() - whyMap[k].at < 5000) whyOut[k] = { pair: whyMap[k].pair, why: whyMap[k].why };
-      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), skips: virt.filter(v => v.t >= day0() * 1000), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay, why: whyOut };
+      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), skips: settings.getVirt().filter(v => v.t >= day0() * 1000), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay, why: whyOut };
     }
   };
 };
