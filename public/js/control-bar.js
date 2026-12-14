@@ -52,7 +52,7 @@ var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag =
 var _ucOrderKey = "wsUnifiedBarOrderV3";
 var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "maxLoss", "minDur", "sigAge", "bal", "log"];
 var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, maxLoss: 1, minDur: 1, sigAge: 1, bal: 1, log: 1 };
-var _ucHidden = { auto: 1, pairs: 1, maxLoss: 1, minDur: 1, sigAge: 1 };
+var _ucHidden = { auto: 1, pairs: 1, maxLoss: 1, minDur: 1, sigAge: 1, log: 1 };
 var _ucSessFallback = [
 { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
 { value: 30, label: "30m" }, { value: 60, label: "1h" }, { value: 120, label: "2h" },
