@@ -76,8 +76,6 @@ s.textContent =
 "#atDay .atdPnl{font-weight:700;text-align:right;min-width:68px;white-space:nowrap;}" +
 "#atDay .atdEmpty{padding:20px 12px;text-align:center;font-size:12px;opacity:.65;letter-spacing:.4px;}" +
 "#atDay .atdFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--surf2,rgba(255,255,255,.06));border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}" +
-".atpDotsBtn{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:100%;border:0;border-top:var(--bw,1px) solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:11px;font-weight:700;letter-spacing:.4px;padding:6px 4px;cursor:pointer;}" +
-".atpDotsBtn:hover{filter:brightness(1.25);}" +
 "#atDay .atdGrid{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;}" +
 "#atDay .atdDot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:10px;font-weight:700;font-style:normal;color:#fff;}" +
 "#atDay.full{padding:0;}" +
@@ -274,8 +272,6 @@ strip._h = html;
 strip._dirty = false;
 strip.innerHTML = html;
 strip.querySelector(".mgSheet").scrollTop = top;
-var list = strip.querySelector(".mgDots");
-list.scrollTop = list.scrollHeight;
 }
 function mgModal(mg) {
 var el = document.getElementById("atMg");
@@ -327,8 +323,7 @@ var html = '<div class="atpHead"><button type="button" class="atpNav" data-nav="
 '<span>S' + sess + ' ' + hm(day0 + bounds.a) + ' - ' + hm(day0 + bounds.b - 1) + (open ? ' | OPEN ' + open : '') + '</span>' +
 '<button type="button" class="atpNav" data-nav="1" title="Next Session"' + (sess >= cur ? ' disabled' : '') + '>\u25B6\uFE0E</button></div>' +
 '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>' +
-'<button type="button" class="atpTotal" data-day="1" title="Daily session breakdown (from ' + hm(day0) + ')" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</button>' +
-'<button type="button" class="atpDotsBtn" data-dots="1" title="All results of today in order (resets at ' + hm(day0) + ')">\u25CF TODAY DOTS ' + daySeq().length + '</button>';
+'<button type="button" class="atpTotal" data-day="1" title="Daily session breakdown (from ' + hm(day0) + ')" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</button>';
 if (box._h !== html) {
 var pt = Array.prototype.map.call(box.querySelectorAll(".atpCol"), function (c) { return c.scrollTop; });
 box._h = html;
@@ -336,7 +331,7 @@ box.innerHTML = html;
 Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = pt[i] || 0; });
 }
 var mg = mgPlan();
-var dots = daySeq().concat(skipList()).sort(bySettle).slice(-200).map(function (r) {
+var dots = daySeq().concat(skipList()).sort(bySettle).slice(-200).reverse().map(function (r) {
 if (r.n) return '<i class="atDot y" title="' + skipTip(r) + '">' + r.n + '</i>';
 return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
 }).join("");
@@ -349,6 +344,7 @@ window._atRender = renderPanel;
 setInterval(renderPanel, 1000);
 var mgHost = document.getElementById("atStrip");
 if (mgHost) mgHost.addEventListener("click", function (ev) {
+if (ev.target && ev.target.closest && ev.target.closest(".mgTop")) { openDayModal("dots"); return; }
 var b = ev.target && ev.target.closest ? ev.target.closest("button[data-mg-skip]") : null;
 if (!b) return;
 var i = Number(b.getAttribute("data-mg-skip")), cur = +st.mg.mgWait || 0, next = i === cur ? 0 : i;
@@ -362,7 +358,6 @@ var navBox = document.getElementById("atPanel");
 if (navBox) navBox.addEventListener("click", function (ev) {
 var dy = ev.target && ev.target.closest ? ev.target.closest("[data-day]") : null;
 if (dy) { openDayModal(); return; }
-if (ev.target && ev.target.closest && ev.target.closest("[data-dots]")) { openDayModal("dots"); return; }
 var b = ev.target && ev.target.closest ? ev.target.closest("button[data-nav]") : null;
 if (!b || b.disabled) return;
 var next = Math.max(1, Math.min(navBox._cur, navBox._sess + Number(b.getAttribute("data-nav"))));
