@@ -100,10 +100,22 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .mgTop>.mgChip{flex:0 0 auto;}
 .mgSheet{width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(160,180,255,.3);border-radius:12px;background:linear-gradient(135deg,#1D3B57,#18203E 45%,#2C1F5A);color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;}
 .mgSheet::-webkit-scrollbar{display:none;}
-.mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;text-align:center;border-bottom:var(--bw) solid var(--ln);}
-.mgHd{padding:4px 0;color:#C3CCDD;background:rgba(255,255,255,.05);}
-.mgLn{min-height:19px;padding:1px 0;}
+.mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:stretch;text-align:center;border-bottom:var(--bw) solid var(--ln);}
+.mgHd{color:#C3CCDD;background:rgba(255,255,255,.05);}
+.mgLn{min-height:21px;}
 .mgLn:last-child{border-bottom:0;}
+.mgHd>span{align-self:stretch;padding:4px 0;}
+.mgLn>span{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;padding-right:max(2px,calc(50% - 37px));}
+.mgHd>span+span,.mgLn>span+span{border-left:var(--bw) solid var(--ln);}
+.mgLn>span:first-child,.mgLn>span:has(>.mgF){justify-content:center;padding-right:0;}
+.mgSub{display:block;width:96px;max-width:100%;height:20px;padding-right:11px;line-height:20px;text-align:right;color:#FFFFFF;}
+#atStrip .mgHd>span+span .ucBtn,#atStrip .mgHd>span+span .ucIn,#atStrip .mgLn .ucBtn,#atStrip .mgLn .ucIn{padding-right:10px;text-align:right;text-align-last:right;}
+#atStrip .mgLn .ucBtn,#atStrip .mgLn .ucIn{height:17px;}
+.mgLn .mgF{position:relative;}
+.mgLn .mgF>small{position:absolute;right:calc(50% + 54px);top:50%;transform:translateY(-50%);}
+@media(max-width:1200px){
+.mgLn .mgF>small{display:none;}
+}
 .mgLn.now{background:rgba(2,111,211,.6);}
 .mgOrd{display:inline-block;min-width:52px;padding:0 8px;border:var(--bw) solid #1F5F8B;border-radius:999px;background:#17405E;color:#BFE3FF;font:700 10px 'Roboto Mono',monospace;line-height:14px;cursor:pointer;outline:none;}
 .mgOrd:hover{filter:brightness(1.4);}

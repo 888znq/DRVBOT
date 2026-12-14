@@ -260,9 +260,9 @@ var nextTxt = 'NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' '
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div><span class="mgChip now">' + nextTxt + '</span></div>' +
 '<div class="mgSheet"><div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
-field("MULTIPLIER", "mgMult", "key", mult, mult) +
-field("PAYOUT", "mgPayout", "key", payX, payX) +
-'<span>Money<br>Needed</span><span>Profit</span></div>' + body + '</div>';
+field("MULTIPLIER", "mgMult", "key", mult, (+mult).toFixed(2)) +
+field("PAYOUT", "mgPayout", "key", payX, (+payX).toFixed(2)) +
+'<span class="mgF"><small>MONEY NEEDED</small><b class="mgSub">TOTAL $</b></span><span class="mgF"><small>PROFIT</small><b class="mgSub">IF WON $</b></span></div>' + body + '</div>';
 if (strip._h === html && !strip._dirty) return;
 var old = strip.querySelector(".mgSheet"), top = old ? old.scrollTop : 0;
 strip._h = html;
