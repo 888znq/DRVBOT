@@ -134,9 +134,6 @@ return '<div class="atpItem"><span>' + hm(r.t / 1000) + '</span><span>' + _esc(g
 }).join("");
 return '<div class="atpCol"><div class="atpTitle" style="color:' + color + '">' + title + ' ' + list.length + '</div>' + items + '</div>';
 }
-window._atDayInfo = function () {
-return st.sessions ? getDaySessions() : null;
-};
 window._atBalInfo = function () {
 if (st.lbl || st.bal === null || !isFinite(st.bal)) return null;
 var from = Math.floor(Date.now() / 86400000) * 86400000, pnl = 0;
