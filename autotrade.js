@@ -119,23 +119,29 @@ exports.create = function ({ pairs, log, settings, data }) {
       live: Number(c.profit || 0), profit, status: over ? (profit > 0 ? "WON" : "LOST") : "OPEN"
     });
   }
-  function history(off) {
-    var skip = off || 0;
-    send({ profit_table: 1, description: 1, sort: "DESC", limit: 500, offset: skip, date_from: String(day0()) }, m => {
+  function history(to) {
+    var req = { profit_table: 1, description: 1, sort: "DESC", limit: 500, date_from: String(day0()) };
+    if (to) req.date_to = String(to);
+    send(req, m => {
       if (!m.profit_table) {
         log("HISTORY_ERR", m.error && m.error.message ? m.error.message : "no profit_table");
         if (++hfail >= 3) loaded = true;
-        else setTimeout(() => { if (ws && ws.readyState === 1) history(skip); }, 5000);
+        else setTimeout(() => { if (ws && ws.readyState === 1) history(to); }, 5000);
         return;
       }
       hfail = 0;
-      if (skip === 0) {
+      if (!to) {
         const cut = day0() * 1000;
         for (const [id, tr] of trades) if (tr.status !== "OPEN" && tr.t < cut) trades.delete(id);
       }
       var list = m.profit_table.transactions || [];
-      for (const x of list) track(Object.assign({ is_sold: 1, profit: x.sell_price - x.buy_price }, x));
-      if (list.length === 500) history(skip + 500);
+      var minT = Infinity;
+      for (const x of list) {
+        track(Object.assign({ is_sold: 1, profit: x.sell_price - x.buy_price }, x));
+        var pt = Number(x.purchase_time);
+        if (pt > 0 && pt < minT) minT = pt;
+      }
+      if (list.length >= 500 && isFinite(minT) && (!to || minT < to)) history(minT);
       else loaded = true;
     });
   }
