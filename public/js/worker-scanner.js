@@ -241,32 +241,13 @@ else if (pl) { pkV = "NONE"; msV = !!pl.missed; }
 return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: etaV, pk: pkV, boxLeft: blV, boxEnd: beV, miss: msV }, extra || {});
 };
 if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
-var srvByPair = {}, srvList = window._srvLocks, si, sl;
-if (Array.isArray(srvList) && srvList.length && Date.now() - (window._srvLocksAt || 0) < 5000) {
-for (si = 0; si < srvList.length; si++) {
-sl = srvList[si];
-if (!sl || !sl.pair) continue;
-if (+sl.sess !== +r.sess || +sl.c < +sc0.minC || +sl.c > +sc0.maxC || (sc0.r0Only && +sl.r !== 0)) continue;
-srvByPair[sl.pair] = sl;
-}
-}
-pb = (r.pairBest || []).map(function (x) {
-var sv = x && x.pair ? srvByPair[x.pair] : null;
-return ageOf(sv ? Object.assign({}, x, sv, { locked: true }) : x, { locked: true });
-}).filter(_payOk).sort(_lsPbRank);
 bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); }).filter(_payOk);
 }
-var held = [], heldPair = {}, slotMap = window._srvSlots;
-if (slotMap && Date.now() - (window._srvSlotsAt || 0) < 5000) {
-["REV", "MOM"].forEach(function (t) {
-var s = slotMap[t];
-if (!s || !s.pair || +s.c < +sc0.minC || +s.c > +sc0.maxC || (sc0.r0Only && +s.r !== 0) || +s.sess !== _lsSess(nowS, +sc0.ssMin)) return;
-heldPair[s.pair] = 1;
-held.push(ageOf(s, { locked: true, slot: t }));
-});
+if (Array.isArray(window._srvLocks) && Date.now() - (window._srvLocksAt || 0) < 5000) {
+pb = window._srvLocks.filter(function (s) {
+return s && s.pair && +s.c >= +sc0.minC && +s.c <= +sc0.maxC && (!sc0.r0Only || +s.r === 0) && +s.sess === _lsSess(nowS, +sc0.ssMin);
+}).map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank);
 }
-held.sort(_lsPbRank);
-pb = held.concat(pb.filter(function (x) { return !heldPair[x.pair]; }));
 Object.assign(sc0, {
 pairBest: pb,
 boxSigs: bx,

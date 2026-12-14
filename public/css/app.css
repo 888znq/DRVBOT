@@ -9,9 +9,6 @@ ctx.fillStyle = "#F2EFE9"; ctx.fillRect(0, 0, W, H);
 ===SPLIT===
 ctx.fillStyle = "#EAF0F7"; ctx.fillRect(0, 0, W, H);border-radius:12px;touch-action:none;overflow:hidden;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
-#tcWrap{bottom:calc(50% + 3px);}
-#tcWrap2{position:absolute;left:0;right:0;bottom:0;top:calc(50% + 3px);z-index:6;background:#EEF2F6;border-radius:12px;touch-action:none;overflow:hidden;}
-#tcCanvas2{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
 #wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#141A23;--tb-ln:rgba(255,255,255,.15);--tb-gold:#FFB020;}
 .tables-split{display:flex;flex:0 0 auto;min-height:0;max-height:46vh;overflow:hidden;gap:var(--bw);padding:0;}
 .table-col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;background:var(--k);border:none;border-radius:0;padding:0;}

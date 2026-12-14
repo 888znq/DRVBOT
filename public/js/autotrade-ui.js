@@ -117,26 +117,20 @@ var headMeta = 'DAILY SESSIONS (FROM ' + hm(d.day0) + ')';
 var footLeft = 'DAILY TOTAL' + (d.count ? ' \u00B7 ' + d.wins + 'W ' + d.losses + 'L' : '');
 var total = d.total;
 if (st.dayView === "dots") {
-var seq = daySeq(), wins = 0, byPair = {};
+var seq = daySeq(), wins = 0;
 var all = seq.concat(skipList()).sort(bySettle);
 total = 0;
-all.forEach(function (r) {
-var g = byPair[r.sym] || (byPair[r.sym] = { wins: 0, losses: 0, pnl: 0, dots: "" });
-if (r.n) { g.dots += '<i class="atdDot" style="background:#FACC15;color:#0B0E14" title="' + skipTip(r) + '">' + r.n + '</i>'; return; }
-var won = r.status === "WON", p = +r.profit || 0;
-if (won) { wins++; g.wins++; } else g.losses++;
-total = Math.round((total + p) * 100) / 100;
-g.pnl = Math.round((g.pnl + p) * 100) / 100;
-g.dots += '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
-});
-var order = window._drvPairs.filter(function (s) { return byPair[s]; }).concat(Object.keys(byPair).filter(function (s) { return window._drvPairs.indexOf(s) < 0; }));
-var blocks = order.map(function (s) {
-var g = byPair[s];
-var sv = (st.mg.steps || {})[s] || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
-return '<div class="atdPairHead"><b>' + _esc(getPairDisplayName(s)) + '</b><span>' + g.wins + 'W ' + g.losses + 'L</span><span style="color:' + pnlColor(g.pnl) + '">' + money(g.pnl) + ' $</span>' +
-'<span>' + (ix >= 0 ? 'NEXT STEP ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
-'<div class="atdGrid">' + g.dots + '</div>';
+var grid = all.map(function (r) {
+if (r.n) return '<i class="atdDot" style="background:#FACC15;color:#0B0E14" title="' + skipTip(r) + '">' + r.n + '</i>';
+var won = r.status === "WON";
+if (won) wins++;
+total = Math.round((total + (+r.profit || 0)) * 100) / 100;
+return '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
 }).join("");
+var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
+var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
+'<span>' + (ix >= 0 ? 'NEXT STEP ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
+'<div class="atdGrid">' + grid + '</div>';
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
 footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '');
 rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
@@ -320,11 +314,10 @@ var bounds = _ssBounds(sess), day0 = day * 86400;
 box._sess = sess;
 box._cur = cur;
 box._day = day;
-var won = [], lost = [], open = 0, total = 0, seq = [];
+var won = [], lost = [], open = 0, total = 0;
 st.trades.forEach(function (r) {
 if (sessKey(Math.floor(r.t / 1000)) !== key) return;
 if (r.status === "OPEN") open++;
-if (r.status === "WON" || r.status === "LOST") seq.push(r);
 if (r.status !== "WON" && r.status !== "LOST") return;
 total = Math.round((total + (+r.profit || 0)) * 100) / 100;
 (r.status === "WON" ? won : lost).push(r);
@@ -343,7 +336,7 @@ box.innerHTML = html;
 Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = pt[i] || 0; });
 }
 var mg = mgPlan();
-var dots = seq.concat(skipList().filter(function (v) { return sessKey(Math.floor(v.t / 1000)) === key; })).sort(bySettle).map(function (r) {
+var dots = daySeq().concat(skipList()).sort(bySettle).slice(-200).map(function (r) {
 if (r.n) return '<i class="atDot y" title="' + skipTip(r) + '">' + r.n + '</i>';
 return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
 }).join("");
@@ -602,7 +595,6 @@ st.bal = j.bal; st.cur = j.cur; STAKE = j.stake;
 if (j.mg) st.mg = j.mg;
 window._srvTop = j.top || null; window._srvTopAt = Date.now();
 window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt = Date.now();
-window._srvSlots = j.slots || null; window._srvSlotsAt = Date.now();
 window._pay = j.pay || {};
 window._srvWhy = j.why || {}; window._srvWhyAt = Date.now();
 refresh();

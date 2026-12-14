@@ -1,6 +1,5 @@
 // Interactive canvas chart engine (TC / PRO): price plot, signal overlays, pan/zoom, and redraw loop.
-var _tcCharts = [];
-function _tcMake(wrapId, cvId, slotType) {
+function _tcMake(wrapId, cvId) {
 var TC = { W: 0, H: 0, dpr: 1, _rq: 0 };
 var MONO = "'Roboto Mono',monospace";
 TC.wrap = document.getElementById(wrapId);
@@ -111,17 +110,17 @@ ctx.save(); ctx.globalAlpha = alpha; ctx.lineWidth = 1; ctx.setTransform(dpr * k
 function tcProDraw(ctx, W, H, dpr) {
 var sc = srvState.scan || {}, all = window._drvPairs || [];
 var topRows = Array.isArray(sc.pairBest) ? sc.pairBest.filter(function (x) { return !!x && !!x.pair; }) : [];
-var topSig = topRows.filter(function (x) { return x.type === slotType && !!allPairData[x.pair]; })[0] || null;
+var topSig = topRows.filter(function (x) { return !!allPairData[x.pair]; })[0] || null;
 var fcP = topSig ? String(topSig.pair) : "";
 if (PRO.topP !== fcP) { PRO.topP = fcP; proSet(fcP ? "session" : "live"); }
-if (slotType === "REV") { window._tcFocusPair = fcP; window._tcFocusSig = topSig; }
+window._tcFocusPair = fcP; window._tcFocusSig = topSig;
 if (!topSig) {
 PRO.view = null;
 ctx.save();
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.fillStyle = PC.bg; ctx.fillRect(0, 0, W, H);
 ctx.fillStyle = PC.mute; ctx.font = "600 11px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-ctx.fillText("WAITING FOR " + slotType + " SIGNAL...", W / 2, H / 2);
+ctx.fillText("WAITING FOR SIGNAL...", W / 2, H / 2);
 ctx.restore();
 return;
 }
@@ -225,7 +224,7 @@ lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
 ctx.fillStyle = "rgba(15,23,42,.045)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
-ctx.fillText(focus ? slotType + " " + getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
+ctx.fillText(focus ? topSig.type + " " + getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
 var sx = xOf(sA);
 if (sx > x0) { ctx.fillStyle = "rgba(15,23,42,.035)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
 var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
@@ -268,9 +267,7 @@ ctx.strokeStyle = sr.col; ctx.lineWidth = 1;
 if (focus) { proGlow(ctx, dpr, 5, 0.1); proGlow(ctx, dpr, 2.6, 0.2); proGlow(ctx, dpr, 1.35, 1); }
 else { ctx.globalAlpha = 0.88; ctx.stroke(); ctx.globalAlpha = 1; }
 }
-var fS = topSig, boxSrc, seen = {}, stat = null, sg;
-if (focus && fS && fS.pair === fcP) boxSrc = [fS];
-else boxSrc = (Array.isArray(sc.boxSigs) ? sc.boxSigs : []).filter(function (b) { return b && b.view && (!focus || b.pair === fcP); });
+var stat = null;
 var drawSig = function (g, s) {
 var c = +g.c;
 var plk = _sigKey(g) + "|" + (_pairVer[g.pair] || 0) + "|" + nowS + "|" + s.lr + "|" + currentStartTsUtc + "|" + _ssMin + "|" + _ssSel;
@@ -326,13 +323,7 @@ else if (fx > x1) proChip(ctx, x1 - 4, y0 + 10, lab + " ▸", PC.ink, way, "righ
 }
 return out;
 };
-for (i = 0; i < boxSrc.length; i++) {
-sg = boxSrc[i];
-if (!sg || !serBy[sg.pair] || !(+sg.c > 0) || seen[_sigKey(sg)]) continue;
-seen[_sigKey(sg)] = 1;
-q = drawSig(sg, serBy[sg.pair]);
-if (!stat) stat = q;
-}
+if (serBy[topSig.pair] && +topSig.c > 0) stat = drawSig(topSig, serBy[topSig.pair]);
 if (sx >= x0 && sx <= x1) proChip(ctx, sx + 4, y1 - 11, "S" + _ssSel + " START", PC.gold, PC.panel, "left", PC.gold);
 ctx.restore();
 var ph = 1;
@@ -565,9 +556,5 @@ setInterval(function () { if (!document.hidden) tcDraw(); }, 40);
 window.addEventListener("resize", tcDraw);
 window.addEventListener("orientationchange", function () { setTimeout(tcDraw, 120); });
 if (window.ResizeObserver) new ResizeObserver(tcDraw).observe(TC.wrap);
-_tcCharts.push({ set: proSet, draw: tcDraw });
 }
-_tcMake("tcWrap", "tcCanvas", "REV");
-_tcMake("tcWrap2", "tcCanvas2", "MOM");
-window._tcViewSet = function (kind) { _tcCharts.forEach(function (c) { c.set(kind); }); };
-window.tcRedraw = function () { _tcCharts.forEach(function (c) { c.draw(); }); };
+_tcMake("tcWrap", "tcCanvas");
