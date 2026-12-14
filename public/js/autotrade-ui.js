@@ -251,12 +251,11 @@ var cls = i < wait ? " off" : (i === wait && wait > 0 ? " on" : "");
 var tip = i === wait ? (wait > 0 ? "Click: clear skipping" : "Betting starts here") : "Click: start betting from this step";
 return '<button type="button" class="mgOrd' + cls + (err === "mgWait" ? " ucErr" : "") + '" data-mg-skip="' + i + '" title="' + tip + '">' + txt + '</button>';
 };
-var body = "";
-for (var k = 0; k < wait; k++) body += '<div class="mgLn skip' + (k === at ? " now" : "") + '"><span>' + skipBtn(k, ordTxt(k + 1)) + '</span><span>SKIPPED</span><span>-</span><span>-</span><span>-</span></div>';
-body += (mg.rows.length ? mg.rows : [null]).map(function (x, j) {
+var body = (mg.rows.length ? mg.rows : [null]).map(function (x, j) {
 var i = wait + j;
+var tag = j === 0 && wait > 0 ? '<button type="button" class="mgOrd ' + (at < wait ? "on" : "off") + (err === "mgWait" ? " ucErr" : "") + '" style="margin-left:-58px;margin-right:6px;" data-mg-skip="' + wait + '" title="' + wait + ' skipped | Click: show all steps">' + ordTxt(wait) + '</button>' : "";
 var bet = j === 0 ? field("", "amt", "key", stake, z(stake)) : z(x.bet);
-return '<div class="mgLn' + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(j + 1)) + '</span><span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span></div>';
+return '<div class="mgLn' + (i === at ? " now" : "") + '"><span>' + tag + skipBtn(i, ordTxt(j + 1)) + '</span><span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span></div>';
 }).join("");
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet"><div class="mgHd">' +
