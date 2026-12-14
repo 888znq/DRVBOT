@@ -78,7 +78,10 @@ s.textContent =
 ".atpDotsBtn{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:100%;border:0;border-top:var(--bw,1px) solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:11px;font-weight:700;letter-spacing:.4px;padding:6px 4px;cursor:pointer;}" +
 ".atpDotsBtn:hover{filter:brightness(1.25);}" +
 "#atDay .atdGrid{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;}" +
-"#atDay .atdDot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:10px;font-weight:700;font-style:normal;color:#fff;}";
+"#atDay .atdDot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:10px;font-weight:700;font-style:normal;color:#fff;}" +
+"#atDay.full{padding:0;}" +
+"#atDay.full .atdCard{width:100%;height:100%;max-height:none;border:0;border-radius:0;}" +
+"#atDay.full .atdFoot{justify-content:flex-start;gap:16px;}";
 document.head.appendChild(s);
 }
 function ensureDayModal() {
@@ -135,6 +138,7 @@ el.innerHTML = html;
 var next = el.querySelector(".atdBody");
 if (next) next.scrollTop = sc;
 }
+el.classList.toggle("full", st.dayView === "dots");
 el.classList.add("open");
 }
 function daySeq() {
