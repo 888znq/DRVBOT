@@ -1,6 +1,6 @@
 "use strict";
 // Server-side scanner and DEMO-account trader.
-// Every trade setting (autoTrade, stake, maxLoss, minDuration, signalMaxAge, pairs, mgMult, mgSteps, mgPayout) is read LIVE from the settings store,
+// Every trade setting (autoTrade, stake, minDuration, signalMaxAge, pairs, mgMult, mgSteps, mgPayout) is read LIVE from the settings store,
 // so a change made on the bottom bar applies on the very next tick.
 // PARITY RULE for every future patch: any trade control or trade figure added to the page must be applied here on the server in the same patch.
 // Never ship a display-only or simulated trading feature.
@@ -23,7 +23,6 @@ exports.create = function ({ pairs, log, settings, data }) {
 
   const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
   const today = () => [...trades.values()].filter(t => t.t >= day0() * 1000);
-  const pnl = () => Math.round(today().reduce((a, t) => a + (t.profit || 0), 0) * 100) / 100;
   const ladder = () => {
     const c = cfg(), mult = Number(c.mgMult) || 2.3, steps = Math.max(1, Number(c.mgSteps) || 8), base = baseStake();
     return Array.from({ length: steps }, (_, i) => Math.max(MIN_AMT, Math.round(base * Math.pow(mult, i) * 100) / 100));
@@ -37,7 +36,6 @@ exports.create = function ({ pairs, log, settings, data }) {
   };
   const stake = () => { const lad = ladder(); return lad[stepNow(lad)]; };
   const inFlight = () => busy.size > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 600);
-  const limit = () => { const m = Number(cfg().maxLoss); return m > 0 && pnl() - stake() < -m; };
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
   const sessionMin = () => { const m = Number(cfg().ssMin); return Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; };
   function daySessions() {
@@ -136,7 +134,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     }
   }
   function buy(x, dur) {
-    if (!on() || !loaded || inFlight() || limit() || dur < Number(cfg().minDuration)) return;
+    if (!on() || !loaded || inFlight() || dur < Number(cfg().minDuration)) return;
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
     const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
@@ -206,7 +204,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
       const lad = ladder();
       const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: minPay(), ladder: lad, step: stepNow(lad) };
-      return { bal, cur, stake: baseStake(), mg, auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
+      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
     }
   };
 };

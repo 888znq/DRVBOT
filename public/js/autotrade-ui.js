@@ -1,7 +1,7 @@
 // Auto-trade panel (#atPanel), day history modal (#atDay), live trade overlay (#atLive), and window.onload boot.
 window._drvPairs = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
 (function () {
-var APP_ID = "", BASE = "https://api.derivws.com", STAKE = 0.35, MAX_LOSS = 10, MIN_DUR = 15, TOKEN = "";
+var APP_ID = "", BASE = "https://api.derivws.com", STAKE = 0.35, MIN_DUR = 15, TOKEN = "";
 var st = { on: true, token: TOKEN === "PASTE_TOKEN_HERE" ? "" : TOKEN, ws: null, ready: false, busy: false, cur: "USD", bal: null, pnl: 0, day: "", lbl: "", rid: 1, cb: {}, c: {}, q: [] };
 function refresh() { if (window._ucRender) window._ucRender(); renderPanel(); }
 var AMT_KEY = "wsTradeAmt", MIN_AMT = 0.35;
@@ -372,8 +372,6 @@ track(c);
 if (!(c.is_sold || c.is_expired || c.status === "won" || c.status === "lost")) { st.c[c.contract_id] = 1; return; }
 if (!st.c[c.contract_id]) return;
 delete st.c[c.contract_id];
-st.pnl += +c.profit || 0;
-if (st.on && st.pnl <= -MAX_LOSS) { st.on = false; flash("LIMIT"); return; }
 refresh();
 }
 function connect() {
@@ -438,7 +436,6 @@ window._atTrade = function (x) {
 if (st.busy || !x) return;
 rollDay();
 if (!st.on) return;
-if (st.pnl <= -MAX_LOSS) { st.on = false; flash("LIMIT"); return; }
 if (Object.keys(st.c).length) return;
 var sym = String(x.pair), type = _isBuyDir(x) ? "CALL" : "PUT";
 if (window._drvPairs.indexOf(sym) < 0) return;
@@ -502,7 +499,7 @@ function poll() {
 fetch("/trade", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
 st.trades = Array.isArray(j.trades) ? j.trades : [];
 st.sessions = j.sessions || null;
-st.bal = j.bal; st.cur = j.cur; st.lbl = j.label; STAKE = j.stake;
+st.bal = j.bal; st.cur = j.cur; STAKE = j.stake;
 if (j.mg) st.mg = j.mg;
 window._srvTop = j.top || null; window._srvTopAt = Date.now();
 window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt = Date.now();

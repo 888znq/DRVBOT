@@ -33,7 +33,7 @@ const SESSION_OPTIONS = [
 // Safe built-in values, used if botsettings.js is missing or invalid.
 const FACTORY = {
   minC: 30, maxC: 30, scanInt: 30, ssMin: 1440, r0Only: false,
-  autoTrade: true, stake: 0.35, maxLoss: 0, minDuration: 15, signalMaxAge: 25, pairs: FALLBACK_PAIRS.slice(),
+  autoTrade: true, stake: 0.35, minDuration: 15, signalMaxAge: 25, pairs: FALLBACK_PAIRS.slice(),
   mgMult: 2.3, mgSteps: 8, mgPayout: 88
 };
 
@@ -42,7 +42,7 @@ function botDefaults() {
   const d = {};
   const take = (src, k) => { if (src[k] !== undefined && src[k] !== null) d[k] = src[k]; };
   ["minC", "maxC", "scanInt", "ssMin", "r0Only"].forEach(k => take(BS, k));
-  ["autoTrade", "stake", "maxLoss", "minDuration", "signalMaxAge", "pairs", "mgMult", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
+  ["autoTrade", "stake", "minDuration", "signalMaxAge", "pairs", "mgMult", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
   d.autoTrade = true;   // AUTO button is hidden in the UI, so Auto Trade is always on by default
   return d;
 }
@@ -55,7 +55,6 @@ const SETTINGS_SCHEMA = [
   { key: "r0Only", label: "R0 ONLY", type: "bool", default: FACTORY.r0Only, persist: true, editable: true },
   { key: "autoTrade", label: "AUTO TRADE", type: "bool", default: FACTORY.autoTrade, persist: true, editable: true },
   { key: "stake", label: "STAKE", type: "number", min: 0.35, max: 100000, decimals: 2, step: 0.01, unit: "$", default: FACTORY.stake, persist: true, editable: true },
-  { key: "maxLoss", label: "DAILY LOSS LIMIT", type: "number", min: 0, max: 1000000, decimals: 2, step: 0.01, unit: "$", default: FACTORY.maxLoss, persist: true, editable: true },
   { key: "minDuration", label: "MIN DURATION", type: "int", min: 1, max: 3600, step: 1, unit: "s", default: FACTORY.minDuration, persist: true, editable: true },
   { key: "signalMaxAge", label: "SIGNAL MAX AGE", type: "int", min: 1, max: 3600, step: 1, unit: "s", default: FACTORY.signalMaxAge, persist: true, editable: true },
   { key: "pairs", label: "TRADE PAIRS", type: "list", options: FALLBACK_PAIRS.slice(), default: FACTORY.pairs.slice(), persist: true, editable: true },
