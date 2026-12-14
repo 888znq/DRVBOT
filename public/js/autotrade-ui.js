@@ -233,29 +233,31 @@ return "";
 function mgStrip(strip, dots, mg) {
 var ae = document.activeElement;
 if (ae && strip.contains(ae) && (ae.tagName === "INPUT" || ae.tagName === "SELECT")) return;
-var err = window._ucErr ? window._ucErr() : null, sc = srvState.scan || {};
-var val = function (k, d) { var v = _lpSettingVal(k); return v === undefined || v === null ? d : v; };
+var err = window._ucErr ? window._ucErr() : null;
 var fmt = function (v) { return (+v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 var num = function (v) { return String(+(+v).toFixed(2)); };
 var field = function (label, key, attr, raw, inner, on) {
 return '<span class="mgF"><small>' + label + '</small><button type="button" class="ucBtn' + (on ? " on" : "") + (err === key ? " ucErr" : "") + '" data-uc-id="' + key + '" data-uc-' + attr + '="' + key + '" data-uc-val="' + _esc(String(raw)) + '">' + inner + '</button></span>';
 };
-var minC = val("minC", sc.minC || 30), maxC = val("maxC", sc.maxC || minC), scanInt = val("scanInt", sc.scanInt || 30);
-var ssMin = Number(val("ssMin", sc.ssMin || 1440));
-var r0On = (sc.r0Only !== undefined && sc.r0Only !== null) ? !!sc.r0Only : !!val("r0Only", false);
-var wait = +st.mg.mgWait || 0, steps = +st.mg.betSteps || mg.rows.length || 1;
+var wait = +st.mg.mgWait || 0, steps = +st.mg.mgSteps || 6, at = +st.mg.step || 0;
 var stake = Number((srvState.settings && srvState.settings.stake) || STAKE).toFixed(2);
 var payX = String(+st.mg.payX || 1.88), mult = num(st.mg.mgMult || 2.3);
-var bi = window._atBalInfo ? window._atBalInfo() : null;
-var balTxt = bi ? '<span style="color:' + pnlColor(bi.pnl) + '">' + money(bi.pnl) + (bi.cur === "USD" ? "$" : " " + _esc(bi.cur)) + '</span>' : _esc(window._atBal ? window._atBal() : "...");
-var body = (mg.rows.length ? mg.rows : [null]).map(function (x, i) {
-var n = i + 1, ord = n + (n === 1 ? "st" : (n === 2 ? "nd" : (n === 3 ? "rd" : "th")));
-var bet = i === 0 ? field("STARTING BET", "amt", "key", stake, stake) : fmt(x.bet);
-return '<div class="mgLn' + (i === mg.next ? " now" : "") + '"><span><i class="mgOrd">' + ord + '</i></span><span>' + bet + '</span><span>' + (x ? fmt(x.ret) : "-") + '</span><span>' + (x ? fmt(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + fmt(x.profit) : "-") + '</span></div>';
+var ordTxt = function (n) { return n + (n === 1 ? "st" : (n === 2 ? "nd" : (n === 3 ? "rd" : "th"))); };
+var skipBtn = function (i, txt) {
+var cls = i < wait ? " off" : (i === wait && wait > 0 ? " on" : "");
+var tip = i === wait ? (wait > 0 ? "Click: clear skipping" : "Betting starts here") : "Click: start betting from this step";
+return '<button type="button" class="mgOrd' + cls + (err === "mgWait" ? " ucErr" : "") + '" data-mg-skip="' + i + '" title="' + tip + '">' + txt + '</button>';
+};
+var body = "";
+for (var k = 0; k < wait; k++) body += '<div class="mgLn skip' + (k === at ? " now" : "") + '"><span>' + skipBtn(k, ordTxt(k + 1)) + '</span><span>SKIPPED</span><span>-</span><span>-</span><span>-</span></div>';
+body += (mg.rows.length ? mg.rows : [null]).map(function (x, j) {
+var i = wait + j;
+var bet = j === 0 ? field("STARTING BET", "amt", "key", stake, stake) : fmt(x.bet);
+return '<div class="mgLn' + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(j + 1)) + '</span><span>' + bet + '</span><span>' + (x ? fmt(x.ret) : "-") + '</span><span>' + (x ? fmt(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + fmt(x.profit) : "-") + '</span></div>';
 }).join("");
 var nx = mg.rows[mg.next];
-var nextTxt = 'NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + (+st.mg.step || 0) + '/' + wait : '...'));
-var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div>' + field("SKIP LOSS", "mgWait", "key", wait, String(wait)) + '<span class="mgChip now">' + nextTxt + '</span></div>' +
+var nextTxt = 'NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + at + '/' + wait : '...'));
+var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div><span class="mgChip now">' + nextTxt + '</span></div>' +
 '<div class="mgSheet"><div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
 field("MULTIPLIER", "mgMult", "key", mult, mult) +
@@ -343,16 +345,15 @@ window._atRender = renderPanel;
 setInterval(renderPanel, 1000);
 var mgHost = document.getElementById("atStrip");
 if (mgHost) mgHost.addEventListener("click", function (ev) {
-if (!(ev.target && ev.target.closest && ev.target.closest(".mgRow"))) return;
-st.mgOpen = true;
-renderPanel();
+var b = ev.target && ev.target.closest ? ev.target.closest("button[data-mg-skip]") : null;
+if (!b) return;
+var i = Number(b.getAttribute("data-mg-skip")), cur = +st.mg.mgWait || 0, next = i === cur ? 0 : i;
+if (next === cur) return;
+srvControl({ action: "set_settings", patch: { mgWait: next } }).then(function (res) {
+if (!res || !res.ok || res.saved === false) { if (window._ucFlashErr) window._ucFlashErr("mgWait"); return; }
+poll();
 });
-if (mgHost) mgHost.addEventListener("wheel", function (ev) {
-var row = ev.target && ev.target.closest ? ev.target.closest(".mgRow") : null;
-if (!row || row.scrollWidth <= row.clientWidth) return;
-ev.preventDefault();
-row.scrollLeft += ev.deltaY || ev.deltaX;
-}, { passive: false });
+});
 var navBox = document.getElementById("atPanel");
 if (navBox) navBox.addEventListener("click", function (ev) {
 var dy = ev.target && ev.target.closest ? ev.target.closest("[data-day]") : null;

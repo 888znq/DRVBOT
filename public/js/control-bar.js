@@ -111,7 +111,6 @@ return null;
 }
 var n = Number(s.replace(/[$%xX]/g, "").replace(/[sS]+$/, "").trim());
 if (!s || !Number.isFinite(n)) return null;
-if (key === "mgSteps") n = n + (Number(_ucMg().mgWait) || 0);
 if (key === "mgPayout") n = Math.round((n - 1) * 10000) / 100;
 var patch = {}; patch[key] = n; return patch;
 }

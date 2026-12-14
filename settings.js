@@ -58,7 +58,7 @@ const SETTINGS_SCHEMA = [
   { key: "stake", label: "STAKE", type: "number", min: 0.35, max: 100000, decimals: 2, step: 0.01, unit: "$", default: FACTORY.stake, persist: true, editable: true },
   { key: "pairs", label: "TRADE PAIRS", type: "list", options: FALLBACK_PAIRS.slice(), default: FACTORY.pairs.slice(), persist: true, editable: true },
   { key: "mgMult", label: "MULTIPLIER", type: "number", min: 1, max: 10, decimals: 2, step: 0.01, unit: "x", default: FACTORY.mgMult, persist: true, editable: true },
-  { key: "mgWait", label: "SKIP LOSS", type: "int", min: 0, max: 5, step: 1, default: FACTORY.mgWait, persist: true, editable: true },
+  { key: "mgWait", label: "SKIP LOSS", type: "int", min: 0, max: 11, step: 1, default: FACTORY.mgWait, persist: true, editable: true },
   { key: "mgSteps", label: "MAX LOSS", type: "int", min: 1, max: 12, step: 1, default: FACTORY.mgSteps, persist: true, editable: true },
   { key: "mgPayout", label: "PAYOUT", type: "number", min: 1, max: 1000, decimals: 2, step: 0.01, unit: "%", default: FACTORY.mgPayout, persist: true, editable: true }
 ];
