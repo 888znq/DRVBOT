@@ -225,6 +225,10 @@ var sa = (a.since === undefined || a.since === null) ? Number.MAX_SAFE_INTEGER :
 var sb = (b.since === undefined || b.since === null) ? Number.MAX_SAFE_INTEGER : +b.since;
 return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
 }
+function _payOk(x) {
+var q = window._pay ? window._pay[x.pair] : null;
+return !(q && q.low && q.type === (_isBuyDir(x) ? "CALL" : "PUT"));
+}
 function _lsPush(j) {
 if (!j || !j.scan) return;
 var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [];
@@ -249,8 +253,8 @@ srvByPair[sl.pair] = sl;
 pb = (r.pairBest || []).map(function (x) {
 var sv = x && x.pair ? srvByPair[x.pair] : null;
 return ageOf(sv ? Object.assign({}, x, sv, { locked: true }) : x, { locked: true });
-}).sort(_lsPbRank);
-bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); });
+}).filter(_payOk).sort(_lsPbRank);
+bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); }).filter(_payOk);
 }
 Object.assign(sc0, {
 pairBest: pb,

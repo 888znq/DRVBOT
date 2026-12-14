@@ -3,7 +3,7 @@
 // Every trade setting (autoTrade, stake, maxLoss, minDuration, signalMaxAge, pairs) is read LIVE from the settings store,
 // so a change made on the bottom bar applies on the very next tick.
 const fs = require("fs"), path = require("path"), vm = require("vm"), WebSocket = require("ws");
-const BASE = "https://api.derivws.com", MIN_AMT = 0.35;
+const BASE = "https://api.derivws.com", MIN_AMT = 0.35, MIN_PAY = 80;
 
 exports.create = function ({ pairs, log, settings, data }) {
   const APP_ID = process.env.DERIV_APP_ID || "", TOKEN = process.env.API_TOKEN || "";
@@ -109,7 +109,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const type = ctx._isBuyDir(x) ? "CALL" : "PUT", dur = Math.max(15, Number(x.c) || 0), key = type + "|" + dur + "|" + amt;
       const old = pays.get(x.pair);
       if (old && old.key === key && now - old.at < 15000) continue;
-      const rec = { key, at: now, type, pct: old && old.key === key ? old.pct : null };
+      const rec = { key, at: now, type, pct: old && old.type === type ? old.pct : null };
       const asked = send({ proposal: 1, amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair }, m => {
         const ask = Number(m.proposal && m.proposal.ask_price), pay = Number(m.proposal && m.proposal.payout);
         rec.pct = ask > 0 && pay > 0 ? Math.round((pay / ask - 1) * 100) : null;
@@ -166,6 +166,8 @@ exports.create = function ({ pairs, log, settings, data }) {
       const boxEnd = pl.idx + Number(x.c), start = d.day + pl.idx, left = boxEnd - pl.nowSec;
       const id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
       if (now - start > Number(c.signalMaxAge) || now < start - 2 || !(left > 0) || done.has(id)) continue;
+      const q = pays.get(x.pair);
+      if (!q || q.type !== (ctx._isBuyDir(x) ? "CALL" : "PUT") || !(q.pct >= MIN_PAY)) continue;
       done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
       locks.set(x.pair, start + Number(x.c));
       log("SIGNAL", id);
@@ -184,7 +186,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const all = [...pairLocks.values()].sort(ctx._lsPbRank);
       const tp = all.length ? all[0] : (res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null);
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
-      const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct }]));
+      const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < MIN_PAY }]));
       return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
     }
   };
