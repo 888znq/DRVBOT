@@ -234,7 +234,7 @@ function mgStrip(strip, dots, mg) {
 var fit = ' style="flex:1 0 auto;white-space:nowrap;padding-left:8px;padding-right:8px"';
 var chips = mg.rows.map(function (x, i) {
 return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"' + fit + '><b>' + (i + 1) + ' -</b> BET ' + x.bet.toFixed(2) + ' \u00B7 PAY ' + x.ret.toFixed(2) + ' \u00B7 NEED ' + x.need.toFixed(2) + ' \u00B7 PROFIT <span style="color:' + pnlColor(x.profit) + '">' + money(x.profit) + '</span></span>';
-}).join("");
+}).reverse().join("");
 var last = mg.rows[mg.rows.length - 1], nx = mg.rows[mg.next];
 var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" style="overflow-x:auto;justify-content:flex-start" title="Open full calculator table">' + chips +
 '<span class="mgChip"' + fit + '>NEED ' + (last ? last.need.toFixed(2) : "0.00") + '$</span>' +
