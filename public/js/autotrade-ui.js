@@ -76,8 +76,8 @@ s.textContent =
 "#atDay .atdPnl{font-weight:700;text-align:right;min-width:68px;white-space:nowrap;}" +
 "#atDay .atdEmpty{padding:20px 12px;text-align:center;font-size:12px;opacity:.65;letter-spacing:.4px;}" +
 "#atDay .atdFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--surf2,rgba(255,255,255,.06));border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}" +
-"#atDay .atdGrid{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;}" +
-"#atDay .atdDot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:10px;font-weight:700;font-style:normal;color:#fff;}" +
+"#atDay .atdGrid{display:flex;flex-wrap:wrap;align-content:flex-start;gap:1px;padding:8px 10px;}" +
+"#atDay .atdDot{display:block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;font-size:0;line-height:0;font-style:normal;}" +
 "#atDay.full{padding:0;}" +
 "#atDay.full .atdCard{width:100%;height:100%;max-height:none;border:0;border-radius:0;}" +
 "#atDay.full .atdFoot{justify-content:flex-start;gap:16px;}" +
