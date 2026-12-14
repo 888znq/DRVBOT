@@ -240,7 +240,7 @@ var num = function (v) { return String(+(+v).toFixed(2)); };
 var pad = mg.rows.reduce(function (w, x) { return Math.max(w, fmt(x.bet).length, fmt(x.ret).length, fmt(x.need).length, fmt(Math.abs(x.profit)).length); }, 5);
 var z = function (v) { return (+v < 0 ? "-" : "") + fmt(Math.abs(+v)).padStart(pad, "0"); };
 var field = function (label, key, attr, raw, inner, on) {
-return '<span class="mgF"><small>' + label + '</small><button type="button" class="ucBtn' + (on ? " on" : "") + (err === key ? " ucErr" : "") + '" data-uc-id="' + key + '" data-uc-' + attr + '="' + key + '" data-uc-val="' + _esc(String(raw)) + '">' + inner + '</button></span>';
+return '<span class="mgF">' + (label ? '<small>' + label + '</small>' : '') + '<button type="button" class="ucBtn' + (on ? " on" : "") + (err === key ? " ucErr" : "") + '" data-uc-id="' + key + '" data-uc-' + attr + '="' + key + '" data-uc-val="' + _esc(String(raw)) + '">' + inner + '</button></span>';
 };
 var wait = +st.mg.mgWait || 0, steps = +st.mg.mgSteps || 6, at = +st.mg.step || 0;
 var stake = Number((srvState.settings && srvState.settings.stake) || STAKE).toFixed(2);
@@ -255,12 +255,10 @@ var body = "";
 for (var k = 0; k < wait; k++) body += '<div class="mgLn skip' + (k === at ? " now" : "") + '"><span>' + skipBtn(k, ordTxt(k + 1)) + '</span><span>SKIPPED</span><span>-</span><span>-</span><span>-</span></div>';
 body += (mg.rows.length ? mg.rows : [null]).map(function (x, j) {
 var i = wait + j;
-var bet = j === 0 ? field("STARTING BET", "amt", "key", stake, z(stake)) : z(x.bet);
+var bet = j === 0 ? field("", "amt", "key", stake, z(stake)) : z(x.bet);
 return '<div class="mgLn' + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(j + 1)) + '</span><span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span></div>';
 }).join("");
-var nx = mg.rows[mg.next];
-var nextTxt = 'NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + at + '/' + wait : '...'));
-var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div><span class="mgChip now">' + nextTxt + '</span></div>' +
+var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet"><div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
 field("MULTIPLIER", "mgMult", "key", mult, (+mult).toFixed(2)) +
