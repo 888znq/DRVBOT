@@ -158,7 +158,7 @@ _brkPost({ trinityOS_pair: clean });
 }
 function _brkAuto(rows) {
 if (!Array.isArray(rows) || !rows.length) return;
-var nowS = Math.floor(Date.now() / 1000), x, bs, lf, id, ae;
+var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id, ae, tops, nx = null, nxEta = Infinity;
 var tpl = _lpSettingVal("pairs");
 if (!Array.isArray(tpl)) tpl = [];
 if (_brkSt.until) {
@@ -166,26 +166,32 @@ if (nowS < _brkSt.until) return;
 _brkSt.until = 0;
 _brkSt.preKey = "";
 }
-x = rows.find(function (r) { return r && r.pair && (!tpl.length || tpl.indexOf(r.pair) >= 0); });
-if (!x) return;
+tops = ["REV", "MOM"].map(function (type) {
+return rows.find(function (r) { return r && r.pair && r.type === type && (!tpl.length || tpl.indexOf(r.pair) >= 0); });
+}).filter(Boolean).sort(_lsPbRank);
+for (i = 0; i < tops.length; i++) {
+x = tops[i];
 if (x.pk === "FUT") {
 ae = _sigEta(x);
-if (ae !== null && ae >= -2) { try { _brkPre(x); } catch (e) {} }
-return;
+if (ae !== null && ae >= -2 && Math.max(0, ae) < nxEta) { nx = x; nxEta = Math.max(0, ae); }
+continue;
 }
-if (x.pk !== "FIRED") return;
+if (x.pk !== "FIRED") continue;
 bs = _brkBoxStart(x);
-if (bs === null || nowS - bs > BRK_FRESH || nowS < bs - 2) return;
+if (bs === null || nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
 lf = _sigBoxLeft(x);
-if (lf === null || !(lf > 0)) return;
+if (lf === null || !(lf > 0)) continue;
 id = _sigKey(x) + "|" + bs;
-if (_brkDone[id]) return;
+if (_brkDone[id]) continue;
 _brkDone[id] = nowS;
 _brkDoneN++;
 _brkSt.until = bs + (+x.c || 0);
 try { if (window._atTrade) window._atTrade(x); } catch (e) {}
 try { _brkSend(x, id); } catch (e) {}
 if (_brkDoneN > 1000) _brkPrune(nowS);
+return;
+}
+if (nx) { try { _brkPre(nx); } catch (e) {} }
 }
 window._brkAuto = _brkAuto;
 var tb = document.getElementById("peaksTableBodyRev");

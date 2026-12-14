@@ -39,7 +39,10 @@ exports.create = function ({ pairs, log, settings, data }) {
   const inFlight = () => busy.size > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 600);
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
   const lowPay = x => { const q = pays.get(x.pair); return !!q && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
-  const tableTop = list => { const ok = cfg().pairs; return [...list].sort(ctx._lsPbRank).find(x => ok.includes(x.pair) && !lowPay(x)) || null; };
+  const tableTops = list => {
+    const ok = cfg().pairs, sorted = [...list].sort(ctx._lsPbRank);
+    return ["REV", "MOM"].map(type => sorted.find(x => x.type === type && ok.includes(x.pair) && !lowPay(x))).filter(Boolean).sort(ctx._lsPbRank);
+  };
   const sessionMin = () => { const m = Number(cfg().ssMin); return Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; };
   function daySessions() {
     const d0 = day0(), now = Math.floor(Date.now() / 1000), ssMin = sessionMin(), span = ssMin * 60;
@@ -175,20 +178,21 @@ exports.create = function ({ pairs, log, settings, data }) {
         if (!seen.has(p) && now >= (locks.get(p) || 0) && !busy.has(p) && !open(p)) pairLocks.delete(p);
       }
     }
-    if (inFlight()) return;
-    var x = tableTop(pairLocks.values());
-    if (!x || now < (locks.get(x.pair) || 0)) return;
-    var pl = x.c > 0 ? ctx._champPlan(x) : null;
-    if (!pl || pl.kind !== "FIRED") return;
-    var start = d.day + pl.idx, left = pl.idx + Number(x.c) - pl.nowSec;
-    var id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
-    if (now - start > MAX_AGE || now < start - 2 || !(left > 0) || done.has(id)) return;
-    var q = pays.get(x.pair);
-    if (!q || q.type !== (ctx._isBuyDir(x) ? "CALL" : "PUT") || !(q.pct >= minPay())) return;
-    done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
-    locks.set(x.pair, start + Number(x.c));
-    log("SIGNAL", id);
-    buy(x, Math.floor(left));
+    for (var x of tableTops(pairLocks.values())) {
+      if (inFlight()) break;
+      if (now < (locks.get(x.pair) || 0)) continue;
+      var pl = x.c > 0 ? ctx._champPlan(x) : null;
+      if (!pl || pl.kind !== "FIRED") continue;
+      var start = d.day + pl.idx, left = pl.idx + Number(x.c) - pl.nowSec;
+      var id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
+      if (now - start > MAX_AGE || now < start - 2 || !(left > 0) || done.has(id)) continue;
+      var q = pays.get(x.pair);
+      if (!q || q.type !== (ctx._isBuyDir(x) ? "CALL" : "PUT") || !(q.pct >= minPay())) continue;
+      done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
+      locks.set(x.pair, start + Number(x.c));
+      log("SIGNAL", id);
+      buy(x, Math.floor(left));
+    }
   }
   return {
     start() {
@@ -200,7 +204,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
     view: () => {
       const all = [...pairLocks.values()].sort(ctx._lsPbRank);
-      const tp = tableTop(all.length ? all : (res && res.pairBest) || []);
+      const tp = tableTops(all.length ? all : (res && res.pairBest) || [])[0] || null;
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
       const lad = ladder(), steps = stepsNow(lad);
