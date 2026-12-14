@@ -20,7 +20,7 @@ const BT = BOT.trade || {};
 const FB_URL = process.env.SETTINGS_FB_URL || "";
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DATA_FILE = path.join(DATA_DIR, "settings.json");
-const SCHEMA_VER = 13;
+const SCHEMA_VER = 14;
 const FALLBACK_PAIRS = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
 
 const SESSION_OPTIONS = [
@@ -34,7 +34,7 @@ const SESSION_OPTIONS = [
 const FACTORY = {
   minC: 30, maxC: 30, scanInt: 30, ssMin: 1440, r0Only: false,
   autoTrade: true, stake: 0.35, pairs: FALLBACK_PAIRS.slice(),
-  mgMult: 2.3, mgSteps: 6, mgPayout: 88
+  mgMult: 2.3, mgWait: 3, mgSteps: 6, mgPayout: 88
 };
 
 // What botsettings.js asks for (validated at start-up; falls back to FACTORY if rejected).
@@ -42,8 +42,8 @@ function botDefaults() {
   const d = {};
   const take = (src, k) => { if (src[k] !== undefined && src[k] !== null) d[k] = src[k]; };
   ["minC", "maxC", "scanInt", "ssMin", "r0Only"].forEach(k => take(BS, k));
-  ["autoTrade", "stake", "pairs", "mgMult", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
-  d.mgSteps = 6;   // max 6 losses in a chain: first 3 are waited, real betting starts on the 4th
+  ["autoTrade", "stake", "pairs", "mgMult", "mgWait", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
+  d.mgSteps = 6;   // default max 6 losses in a chain; how many of them are skipped is the SKIP setting (mgWait)
   d.autoTrade = true;   // AUTO button is hidden in the UI, so Auto Trade is always on by default
   return d;
 }
@@ -58,7 +58,8 @@ const SETTINGS_SCHEMA = [
   { key: "stake", label: "STAKE", type: "number", min: 0.35, max: 100000, decimals: 2, step: 0.01, unit: "$", default: FACTORY.stake, persist: true, editable: true },
   { key: "pairs", label: "TRADE PAIRS", type: "list", options: FALLBACK_PAIRS.slice(), default: FACTORY.pairs.slice(), persist: true, editable: true },
   { key: "mgMult", label: "MULTIPLIER", type: "number", min: 1, max: 10, decimals: 2, step: 0.01, unit: "x", default: FACTORY.mgMult, persist: true, editable: true },
-  { key: "mgSteps", label: "MAX LOSS", type: "int", min: 4, max: 6, step: 1, default: FACTORY.mgSteps, persist: true, editable: true },
+  { key: "mgWait", label: "SKIP LOSS", type: "int", min: 0, max: 5, step: 1, default: FACTORY.mgWait, persist: true, editable: true },
+  { key: "mgSteps", label: "MAX LOSS", type: "int", min: 1, max: 6, step: 1, default: FACTORY.mgSteps, persist: true, editable: true },
   { key: "mgPayout", label: "PAYOUT", type: "number", min: 1, max: 1000, decimals: 2, step: 0.01, unit: "%", default: FACTORY.mgPayout, persist: true, editable: true }
 ];
 
@@ -170,6 +171,7 @@ function createSettings(ctx) {
     if (touched.maxC && !touched.minC && next.maxC < next.minC) next.minC = next.maxC;
     if (next.minC > next.maxC) { const t = next.minC; next.minC = next.maxC; next.maxC = t; }
     if (next.maxC - next.minC > 300) return { ok: false, error: "Cycle range span max is 300s" };
+    if ((touched.mgWait || touched.mgSteps) && next.mgWait >= next.mgSteps) return { ok: false, error: "SKIP LOSS must be lower than MAX LOSS" };
     const changed = {};
     for (const f of schema) {
       if (!same(next[f.key], cur[f.key])) changed[f.key] = next[f.key];
