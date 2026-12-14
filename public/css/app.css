@@ -100,7 +100,8 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .mgTop>.mgChip{flex:0 0 auto;}
 .mgSheet{width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(160,180,255,.3);border-radius:12px;background:linear-gradient(135deg,#1D3B57,#18203E 45%,#2C1F5A);color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;}
 .mgSheet::-webkit-scrollbar{display:none;}
-.mgBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:4px;padding:4px 6px;border-bottom:var(--bw) solid var(--ln);}
+.mgTop>.mgF{flex:0 0 auto;width:auto;flex-direction:row;gap:6px;}
+#atStrip .mgTop .ucBtn,#atStrip .mgTop .ucIn{width:44px;}
 .mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;text-align:center;border-bottom:var(--bw) solid var(--ln);}
 .mgHd{padding:4px 0;color:#C3CCDD;background:rgba(255,255,255,.05);}
 .mgLn{min-height:19px;padding:1px 0;}

@@ -255,16 +255,8 @@ return '<div class="mgLn' + (i === mg.next ? " now" : "") + '"><span><i class="m
 }).join("");
 var nx = mg.rows[mg.next];
 var nextTxt = 'NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + (+st.mg.step || 0) + '/' + wait : '...'));
-var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div><span class="mgChip now">' + nextTxt + '</span></div>' +
-'<div class="mgSheet"><div class="mgBar">' +
-field("CYCLE MIN", "minC", "key", minC, "C" + _esc(String(minC))) +
-field("CYCLE MAX", "maxC", "key", maxC, "C" + _esc(String(maxC))) +
-field("SCAN INT", "scanInt", "key", scanInt, _esc(String(scanInt)) + "s") +
-field("SESSION", "ssMin", "sel", ssMin, _esc(_ssLbl(ssMin))) +
-field("R0 ONLY", "r0Only", "bool", r0On ? 1 : 0, r0On ? "ON" : "OFF", r0On) +
-field("SKIP LOSS", "mgWait", "key", wait, String(wait)) +
-field("TODAY P/L", "bal", "act", "", balTxt) +
-'</div><div class="mgHd">' +
+var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div>' + field("SKIP LOSS", "mgWait", "key", wait, String(wait)) + '<span class="mgChip now">' + nextTxt + '</span></div>' +
+'<div class="mgSheet"><div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
 field("MULTIPLIER", "mgMult", "key", mult, mult) +
 field("PAYOUT", "mgPayout", "key", payX, payX) +
