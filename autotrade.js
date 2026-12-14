@@ -17,6 +17,8 @@ exports.create = function ({ pairs, log, settings, data }) {
   let loaded = false, res = null, nextScan = 0, sig = "";
   const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map(), pays = new Map();
   const slots = { REV: null, MOM: null }, cooled = new Map();
+  const whyMap = {}, warned = new Set();
+  let hfail = 0;
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
@@ -120,7 +122,13 @@ exports.create = function ({ pairs, log, settings, data }) {
   function history(off) {
     var skip = off || 0;
     send({ profit_table: 1, description: 1, sort: "DESC", limit: 500, offset: skip, date_from: String(day0()) }, m => {
-      if (!m.profit_table) return;
+      if (!m.profit_table) {
+        log("HISTORY_ERR", m.error && m.error.message ? m.error.message : "no profit_table");
+        if (++hfail >= 3) loaded = true;
+        else setTimeout(() => { if (ws && ws.readyState === 1) history(skip); }, 5000);
+        return;
+      }
+      hfail = 0;
       if (skip === 0) {
         const cut = day0() * 1000;
         for (const [id, tr] of trades) if (tr.status !== "OPEN" && tr.t < cut) trades.delete(id);
@@ -147,7 +155,7 @@ exports.create = function ({ pairs, log, settings, data }) {
         const f = cb[m.req_id]; if (f) { delete cb[m.req_id]; f(m); }
       });
       ws.on("error", e => log("TRADE_WS", e.message));
-      ws.on("close", () => { ws = null; bal = null; loaded = false; busy.clear(); pays.clear(); setTimeout(connect, 3000); });
+      ws.on("close", () => { ws = null; bal = null; loaded = false; hfail = 0; busy.clear(); pays.clear(); setTimeout(connect, 3000); });
     } catch (e) { log("TRADE_AUTH", e.message); setTimeout(connect, 10000); }
   }
   function quote() {
@@ -164,14 +172,33 @@ exports.create = function ({ pairs, log, settings, data }) {
       const asked = send({ proposal: 1, amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair }, m => {
         const ask = Number(m.proposal && m.proposal.ask_price), pay = Number(m.proposal && m.proposal.payout);
         rec.pct = ask > 0 && pay > 0 ? Math.round((pay / ask - 1) * 100) : null;
+        if (rec.pct === null) {
+          const wk = "Q|" + x.pair + "|" + (m.error && m.error.message ? m.error.message : "no proposal");
+          if (!warned.has(wk)) { warned.add(wk); if (warned.size > 500) warned.delete(warned.values().next().value); log("QUOTE_ERR", wk); }
+        }
       });
       if (!asked) return;
       pays.set(x.pair, rec);
       n++;
     }
   }
+  function blocker() {
+    if (!on()) return "AUTO OFF";
+    if (!ws || ws.readyState !== 1) return "NO CONNECTION";
+    if (!loaded) return "HISTORY NOT LOADED";
+    if (inFlight()) return "TRADE OPEN";
+    return "";
+  }
+  function note(x, id, why) {
+    whyMap[x.type] = { pair: x.pair, why: why, at: Date.now() };
+    const wk = "S|" + id + "|" + why;
+    if (warned.has(wk)) return;
+    warned.add(wk);
+    if (warned.size > 500) warned.delete(warned.values().next().value);
+    log("SKIP", x.pair + " " + x.type + " " + why);
+  }
   function buy(x, dur) {
-    if (!on() || !loaded || inFlight()) return;
+    if (blocker()) return false;
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake(x.pair);
     const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
@@ -181,6 +208,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       log("BUY", `${x.pair} ${type} ${amt} for ${dur}s`);
     });
     if (sent) busy.add(x.pair);
+    return !!sent;
   }
   function tick() {
     const d = data(), c = settings.getValues(), now = Math.floor(Date.now() / 1000);
@@ -210,19 +238,22 @@ exports.create = function ({ pairs, log, settings, data }) {
     }
     holdSlots(d.day, now);
     for (var x of heldSlots()) {
-      if (inFlight()) break;
       if (now < (locks.get(x.pair) || 0)) continue;
       var pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
       var start = d.day + pl.idx, left = pl.idx + Number(x.c) - pl.nowSec;
       var id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
       if (now - start > MAX_AGE || now < start - 2 || !(left > 0) || done.has(id)) continue;
-      var q = pays.get(x.pair);
-      if (!q || q.type !== (ctx._isBuyDir(x) ? "CALL" : "PUT") || !(q.pct >= minPay())) continue;
+      var dir = ctx._isBuyDir(x) ? "CALL" : "PUT", q = pays.get(x.pair), why = "";
+      if (!q || q.type !== dir) why = "WAIT QUOTE";
+      else if (!(q.pct >= minPay())) why = q.pct === null ? "QUOTE ERR" : "PAYOUT " + q.pct + "% < " + minPay() + "%";
+      else why = blocker();
+      if (why) { note(x, id, why); continue; }
+      if (!buy(x, Math.floor(left))) { note(x, id, "BUY NOT SENT"); continue; }
+      delete whyMap[x.type];
       done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
       locks.set(x.pair, start + Number(x.c));
       log("SIGNAL", id);
-      buy(x, Math.floor(left));
     }
   }
   return {
@@ -243,7 +274,9 @@ exports.create = function ({ pairs, log, settings, data }) {
       const mgPair = live ? live.sym : (tp ? tp.pair : "");
       const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: minPay(), ladder: lad, steps, pair: mgPair, step: steps[mgPair] || 0 };
       const locks2 = { REV: slots.REV ? toSig(slots.REV) : null, MOM: slots.MOM ? toSig(slots.MOM) : null };
-      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), slots: locks2, pay };
+      const whyOut = {};
+      for (const k of Object.keys(whyMap)) if (Date.now() - whyMap[k].at < 5000) whyOut[k] = { pair: whyMap[k].pair, why: whyMap[k].why };
+      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), slots: locks2, pay, why: whyOut };
     }
   };
 };

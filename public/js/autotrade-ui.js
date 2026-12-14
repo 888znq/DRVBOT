@@ -203,6 +203,12 @@ var color = !has ? "var(--warn)" : (r.live > 0 ? "var(--sig-up)" : "var(--sig-dn
 var side = r.type === "CALL" ? "\u25B2 BUY" : (r.type === "PUT" ? "\u25BC SELL" : _esc(r.type));
 return '<div class="atlRow" style="border-color:' + color + '"><span>' + side + '</span><span>' + _esc(getPairDisplayName(r.sym)) + '</span><span>' + r.amt.toFixed(2) + ' $</span><span>' + (left > 0 ? left + 's' : 'SETTLE') + '</span><span style="color:' + color + '">' + (has ? money(r.live) : '...') + '</span></div>';
 }).join("");
+var whyNow = window._srvWhy || {};
+Object.keys(whyNow).forEach(function (k) {
+var w = whyNow[k];
+if (!w || Date.now() - (window._srvWhyAt || 0) > 5000) return;
+html += '<div class="atlRow" style="border-color:var(--warn)"><span>' + _esc(k) + '</span><span>' + _esc(getPairDisplayName(w.pair)) + '</span><span>BLOCKED</span><span>' + _esc(w.why) + '</span><span></span></div>';
+});
 if (box._h !== html) { box._h = html; box.innerHTML = html; }
 }
 function mgPlan() {
@@ -549,6 +555,7 @@ window._srvTop = j.top || null; window._srvTopAt = Date.now();
 window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt = Date.now();
 window._srvSlots = j.slots || null; window._srvSlotsAt = Date.now();
 window._pay = j.pay || {};
+window._srvWhy = j.why || {}; window._srvWhyAt = Date.now();
 refresh();
 }).catch(function () {});
 }
