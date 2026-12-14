@@ -8,7 +8,7 @@ var AMT_KEY = "wsTradeAmt", MIN_AMT = 0.35;
 st.trades = [];
 st.sessions = null;
 st.dayOpen = false;
-st.mg = { mgMult: 2.3, mgSteps: 8, mgPayout: 88, step: 0, ladder: [] };
+st.mg = { mgMult: 2.3, mgSteps: 6, mgWait: 3, mgPayout: 88, step: 0, ladder: [], virtual: [] };
 st.mgOpen = false;
 window._mg = function () { return st.mg; };
 try {
@@ -129,9 +129,9 @@ g.dots += '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--si
 var order = window._drvPairs.filter(function (s) { return byPair[s]; }).concat(Object.keys(byPair).filter(function (s) { return window._drvPairs.indexOf(s) < 0; }));
 var blocks = order.map(function (s) {
 var g = byPair[s];
-var ix = (st.mg.steps || {})[s] || 0, bet = (st.mg.ladder || [])[ix];
+var sv = (st.mg.steps || {})[s] || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
 return '<div class="atdPairHead"><b>' + _esc(getPairDisplayName(s)) + '</b><span>' + g.wins + 'W ' + g.losses + 'L</span><span style="color:' + pnlColor(g.pnl) + '">' + money(g.pnl) + ' $</span>' +
-'<span>NEXT STEP ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') + '</span></div>' +
+'<span>' + (ix >= 0 ? 'NEXT STEP ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
 '<div class="atdGrid">' + g.dots + '</div>';
 }).join("");
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
@@ -203,6 +203,11 @@ var color = !has ? "var(--warn)" : (r.live > 0 ? "var(--sig-up)" : "var(--sig-dn
 var side = r.type === "CALL" ? "\u25B2 BUY" : (r.type === "PUT" ? "\u25BC SELL" : _esc(r.type));
 return '<div class="atlRow" style="border-color:' + color + '"><span>' + side + '</span><span>' + _esc(getPairDisplayName(r.sym)) + '</span><span>' + r.amt.toFixed(2) + ' $</span><span>' + (left > 0 ? left + 's' : 'SETTLE') + '</span><span style="color:' + color + '">' + (has ? money(r.live) : '...') + '</span></div>';
 }).join("");
+(st.mg.virtual || []).forEach(function (v) {
+var vleft = v.end - now;
+if (vleft < -5) return;
+html += '<div class="atlRow" style="border-color:var(--warn)"><span>' + (v.up ? "\u25B2 BUY" : "\u25BC SELL") + '</span><span>' + _esc(getPairDisplayName(v.pair)) + '</span><span>WAIT ' + v.step + '/' + (+st.mg.mgWait || 0) + '</span><span>' + (vleft > 0 ? vleft + 's' : 'SETTLE') + '</span><span>VIRTUAL</span></div>';
+});
 var whyNow = window._srvWhy || {};
 Object.keys(whyNow).forEach(function (k) {
 var w = whyNow[k];
@@ -218,7 +223,7 @@ need = Math.round((need + bet) * 100) / 100;
 var ret = Math.round(bet * (1 + rate) * 100) / 100;
 return { bet: bet, ret: ret, need: need, profit: Math.round((ret - need) * 100) / 100 };
 });
-return { rows: rows, next: +st.mg.step || 0 };
+return { rows: rows, next: (+st.mg.step || 0) - (+st.mg.mgWait || 0) };
 }
 function mgStepOf(amt) {
 var lad = st.mg.ladder || [];
@@ -232,7 +237,7 @@ return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"><b>' + (i + 1)
 var last = mg.rows[mg.rows.length - 1], nx = mg.rows[mg.next];
 var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" title="Open full calculator table">' + chips +
 '<span class="mgChip">NEED ' + (last ? last.need.toFixed(2) : "0.00") + '$</span>' +
-'<span class="mgChip now">NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) : "...") + '$</span></button>';
+'<span class="mgChip now">NEXT ' + (st.mg.pair ? _esc(getPairDisplayName(st.mg.pair)) + ' ' : '') + (nx ? nx.bet.toFixed(2) + '$' : (mg.next < 0 ? 'WAIT ' + (+st.mg.step || 0) + '/' + (+st.mg.mgWait || 0) : '...')) + '</span></button>';
 if (strip._h === html) return;
 var oldRow = strip.querySelector(".mgRow"), left = oldRow ? oldRow.scrollLeft : 0;
 strip._h = html;
