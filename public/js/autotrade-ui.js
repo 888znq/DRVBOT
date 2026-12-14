@@ -127,7 +127,7 @@ return '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-d
 }).join("");
 var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
-'<span>' + (ix >= 0 ? 'NEXT STEP ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
+'<span>' + (ix >= 0 ? 'NEXT STEP ' + (sv + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
 '<div class="atdGrid">' + grid + '</div>';
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
 footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '');
@@ -228,7 +228,7 @@ return { rows: rows, next: (+st.mg.step || 0) - (+st.mg.mgWait || 0) };
 }
 function mgStepOf(amt) {
 var lad = st.mg.ladder || [];
-for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.005) return i + 1;
+for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.005) return (+st.mg.mgWait || 0) + i + 1;
 return "";
 }
 function mgStrip(strip, dots, mg) {
@@ -247,16 +247,21 @@ var stake = Number((srvState.settings && srvState.settings.stake) || STAKE).toFi
 var payX = String(+st.mg.payX || 1.88), mult = num(st.mg.mgMult || 2.3);
 var ordTxt = function (n) { return n + (n === 1 ? "st" : (n === 2 ? "nd" : (n === 3 ? "rd" : "th"))); };
 var skipBtn = function (i, txt) {
-var cls = i < wait ? " off" : (i === wait && wait > 0 ? " on" : "");
-var tip = i === wait ? (wait > 0 ? "Click: clear skipping" : "Betting starts here") : "Click: start betting from this step";
+var cls = i === wait && wait > 0 ? " on" : "";
+var tip = (i === wait && wait > 0) || (i === 0 && wait > 0) ? "Click: clear skipping" : (i === wait ? "Betting starts here" : "Click: start betting from this step");
 return '<button type="button" class="mgOrd' + cls + (err === "mgWait" ? " ucErr" : "") + '" data-mg-skip="' + i + '" title="' + tip + '">' + txt + '</button>';
 };
-var body = (mg.rows.length ? mg.rows : [null]).map(function (x, j) {
-var i = wait + j;
-var tag = j === 0 && wait > 0 ? '<button type="button" class="mgOrd ' + (at < wait ? "on" : "off") + (err === "mgWait" ? " ucErr" : "") + '" style="margin-left:-58px;margin-right:6px;" data-mg-skip="' + wait + '" title="' + wait + ' skipped | Click: show all steps">' + ordTxt(wait) + '</button>' : "";
-var bet = j === 0 ? field("", "amt", "key", stake, z(stake)) : z(x.bet);
-return '<div class="mgLn' + (i === at ? " now" : "") + '"><span>' + tag + skipBtn(i, ordTxt(j + 1)) + '</span><span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span></div>';
-}).join("");
+var run = 0, winRow = -1;
+daySeq().concat(skipList()).sort(function (a, b) { return a.t - b.t; }).forEach(function (r) {
+if ((r.status || r.st) === "WON") { winRow = run; run = 0; } else { winRow = -1; run = (run + 1) % steps; }
+});
+var body = "";
+for (var i = 0; i < steps; i++) {
+var virt = i < wait, x = virt ? null : mg.rows[i - wait];
+var state = virt ? " v" + (i < at || i === winRow ? " hit" : "") : (i === winRow ? " w" : (i < at ? " l" : ""));
+var bet = virt ? "VIRTUAL" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
+body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span><span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span></div>';
+}
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet"><div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
