@@ -67,7 +67,7 @@ if (window._brkAuto) { try { window._brkAuto(pairRows); } catch (e) {} }
 var _brk = { last: "" };
 var BRK_FRESH = 3;
 var _brkDone = {}, _brkDoneN = 0;
-var _brkSt = { locks: {}, preKey: "", selPair: "" };
+var _brkSt = { until: 0, preKey: "", selPair: "" };
 function _brkClean(p) { return String(p || "").replace(/^(frx|cry)/i, ""); }
 function _brkCopyFb(txt) {
 var ta = null, ae = document.activeElement;
@@ -158,52 +158,34 @@ _brkPost({ trinityOS_pair: clean });
 }
 function _brkAuto(rows) {
 if (!Array.isArray(rows) || !rows.length) return;
-var nowS = Math.floor(Date.now() / 1000), i, k, x, bs, lf, id, ae, fired = [], f, seenPair = {}, nx = null, nxEta = Infinity, held = 0, freed = false;
+var nowS = Math.floor(Date.now() / 1000), x, bs, lf, id, ae;
 var tpl = _lpSettingVal("pairs");
 if (!Array.isArray(tpl)) tpl = [];
-for (k in _brkSt.locks) {
-if (nowS >= _brkSt.locks[k]) { delete _brkSt.locks[k]; freed = true; }
-else held++;
+if (_brkSt.until) {
+if (nowS < _brkSt.until) return;
+_brkSt.until = 0;
+_brkSt.preKey = "";
 }
-if (freed && !held) _brkSt.preKey = "";
-var ordered = rows.slice();
-if (typeof _lsPbRank === "function") { try { ordered.sort(_lsPbRank); } catch (e5) {} }
-for (i = 0; i < ordered.length; i++) {
-x = ordered[i];
-if (!x || !x.pair || seenPair[x.pair]) continue;
-seenPair[x.pair] = 1;
-if (tpl.length && tpl.indexOf(x.pair) < 0) continue;
-if (_brkSt.locks[x.pair]) continue;
-if (x.pk === "FIRED") {
-bs = _brkBoxStart(x);
-if (bs === null) continue;
-if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
-lf = _sigBoxLeft(x);
-if (lf === null || !(lf > 0)) continue;
-id = _sigKey(x) + "|" + bs;
-if (_brkDone[id]) continue;
-fired.push({ x: x, bs: bs, id: id });
-continue;
-}
-if (x.pk !== "FUT") continue;
+x = rows.find(function (r) { return r && r.pair && (!tpl.length || tpl.indexOf(r.pair) >= 0); });
+if (!x) return;
+if (x.pk === "FUT") {
 ae = _sigEta(x);
-if (ae === null || ae < -2) continue;
-ae = Math.max(0, ae);
-if (ae < nxEta) { nx = x; nxEta = ae; }
-}
-if (fired.length) {
-for (i = 0; i < fired.length; i++) {
-f = fired[i];
-_brkDone[f.id] = nowS;
-_brkDoneN++;
-_brkSt.locks[f.x.pair] = f.bs + (+f.x.c || 0);
-try { if (window._atTrade) window._atTrade(f.x); } catch (e) {}
-try { _brkSend(f.x, f.id); } catch (e) {}
-}
-if (_brkDoneN > 1000) _brkPrune(nowS);
+if (ae !== null && ae >= -2) { try { _brkPre(x); } catch (e) {} }
 return;
 }
-if (nx) { try { _brkPre(nx); } catch (e) {} }
+if (x.pk !== "FIRED") return;
+bs = _brkBoxStart(x);
+if (bs === null || nowS - bs > BRK_FRESH || nowS < bs - 2) return;
+lf = _sigBoxLeft(x);
+if (lf === null || !(lf > 0)) return;
+id = _sigKey(x) + "|" + bs;
+if (_brkDone[id]) return;
+_brkDone[id] = nowS;
+_brkDoneN++;
+_brkSt.until = bs + (+x.c || 0);
+try { if (window._atTrade) window._atTrade(x); } catch (e) {}
+try { _brkSend(x, id); } catch (e) {}
+if (_brkDoneN > 1000) _brkPrune(nowS);
 }
 window._brkAuto = _brkAuto;
 var tb = document.getElementById("peaksTableBodyRev");
