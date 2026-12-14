@@ -256,6 +256,17 @@ return ageOf(sv ? Object.assign({}, x, sv, { locked: true }) : x, { locked: true
 }).filter(_payOk).sort(_lsPbRank);
 bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); }).filter(_payOk);
 }
+var held = [], heldPair = {}, slotMap = window._srvSlots;
+if (slotMap && Date.now() - (window._srvSlotsAt || 0) < 5000) {
+["REV", "MOM"].forEach(function (t) {
+var s = slotMap[t];
+if (!s || !s.pair || +s.c < +sc0.minC || +s.c > +sc0.maxC || (sc0.r0Only && +s.r !== 0) || +s.sess !== _lsSess(nowS, +sc0.ssMin)) return;
+heldPair[s.pair] = 1;
+held.push(ageOf(s, { locked: true, slot: t }));
+});
+}
+held.sort(_lsPbRank);
+pb = held.concat(pb.filter(function (x) { return !heldPair[x.pair]; }));
 Object.assign(sc0, {
 pairBest: pb,
 boxSigs: bx,

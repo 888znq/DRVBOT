@@ -16,6 +16,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   let ws = null, bal = null, cur = "USD", rid = 1;
   let loaded = false, res = null, nextScan = 0, sig = "";
   const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map(), pays = new Map();
+  const slots = { REV: null, MOM: null }, cooled = new Map();
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
@@ -39,10 +40,38 @@ exports.create = function ({ pairs, log, settings, data }) {
   const inFlight = () => busy.size > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 600);
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
   const lowPay = x => { const q = pays.get(x.pair); return !!q && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
-  const tableTops = list => {
-    const ok = cfg().pairs, sorted = [...list].sort(ctx._lsPbRank);
-    return ["REV", "MOM"].map(type => sorted.find(x => x.type === type && ok.includes(x.pair) && !lowPay(x))).filter(Boolean).sort(ctx._lsPbRank);
-  };
+  const heldSlots = () => [slots.REV, slots.MOM].filter(Boolean).sort(ctx._lsPbRank);
+  const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= MAX_AGE;
+  // One locked REV and one locked MOM signal: held until its box ends, or until it can no longer fire.
+  function holdSlots(day, now) {
+    const ok = cfg().pairs, types = ["REV", "MOM"];
+    for (const type of types) {
+      const s = slots[type];
+      if (!s) continue;
+      if (s.until) {
+        if (now >= s.until && !busy.has(s.pair) && !open(s.pair)) slots[type] = null;
+        continue;
+      }
+      const pl = ctx._champPlan(s);
+      if (lowPay(s)) { cooled.set(s.pair + "|" + ctx._isBuyDir(s), now + 60); slots[type] = null; }
+      else if (!ok.includes(s.pair)) slots[type] = null;
+      else if (freshFire(pl, day, now)) s.until = day + pl.idx + Number(s.c);
+      else if (pl && pl.kind !== "FUT") slots[type] = null;
+    }
+    const pool = res && Array.isArray(res.cand) ? [...res.cand].sort(ctx._lsPbRank) : [];
+    for (const type of types) {
+      if (slots[type]) continue;
+      const other = slots[type === "REV" ? "MOM" : "REV"];
+      for (const x of pool) {
+        if (x.type !== type || !(x.c > 0) || !ok.includes(x.pair) || (other && other.pair === x.pair) || lowPay(x)) continue;
+        if (now < (cooled.get(x.pair + "|" + ctx._isBuyDir(x)) || 0) || now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
+        const pl = ctx._champPlan(x), fired = freshFire(pl, day, now);
+        if (!fired && !(pl && pl.kind === "FUT")) continue;
+        slots[type] = Object.assign({}, x, fired ? { until: day + pl.idx + Number(x.c) } : null);
+        break;
+      }
+    }
+  }
   const sessionMin = () => { const m = Number(cfg().ssMin); return Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; };
   function daySessions() {
     const d0 = day0(), now = Math.floor(Date.now() / 1000), ssMin = sessionMin(), span = ssMin * 60;
@@ -123,8 +152,9 @@ exports.create = function ({ pairs, log, settings, data }) {
   }
   function quote() {
     const now = Date.now(), lad = ladder(), steps = stepsNow(lad);
+    const held = heldSlots(), used = new Set(held.map(s => s.pair));
     let n = 0;
-    for (const x of pairLocks.values()) {
+    for (const x of held.concat([...pairLocks.values()].filter(s => !used.has(s.pair)))) {
       if (n >= 4) break;
       const amt = lad[steps[x.pair] || 0];
       const type = ctx._isBuyDir(x) ? "CALL" : "PUT", dur = Math.max(15, Number(x.c) || 0), key = type + "|" + dur + "|" + amt;
@@ -161,7 +191,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     if (d.ready.length && (key !== sig || now >= nextScan)) {
       var reset = key !== sig;
       sig = key; res = null; nextScan = now + Math.max(5, Number(c.scanInt) || 30);
-      if (reset) pairLocks.clear();
+      if (reset) { pairLocks.clear(); cooled.clear(); slots.REV = null; slots.MOM = null; }
       const n = Math.min(86400, now - d.day + 1);
       self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now } });
     }
@@ -178,7 +208,8 @@ exports.create = function ({ pairs, log, settings, data }) {
         if (!seen.has(p) && now >= (locks.get(p) || 0) && !busy.has(p) && !open(p)) pairLocks.delete(p);
       }
     }
-    for (var x of tableTops(pairLocks.values())) {
+    holdSlots(d.day, now);
+    for (var x of heldSlots()) {
       if (inFlight()) break;
       if (now < (locks.get(x.pair) || 0)) continue;
       var pl = x.c > 0 ? ctx._champPlan(x) : null;
@@ -204,14 +235,15 @@ exports.create = function ({ pairs, log, settings, data }) {
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
     view: () => {
       const all = [...pairLocks.values()].sort(ctx._lsPbRank);
-      const tp = tableTops(all.length ? all : (res && res.pairBest) || [])[0] || null;
+      const tp = heldSlots()[0] || null;
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
       const lad = ladder(), steps = stepsNow(lad);
       const live = today().find(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
       const mgPair = live ? live.sym : (tp ? tp.pair : "");
       const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: minPay(), ladder: lad, steps, pair: mgPair, step: steps[mgPair] || 0 };
-      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
+      const locks2 = { REV: slots.REV ? toSig(slots.REV) : null, MOM: slots.MOM ? toSig(slots.MOM) : null };
+      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), slots: locks2, pay };
     }
   };
 };

@@ -25,6 +25,7 @@ var isSel = !!(selKey && k === selKey);
 var rowBuy = _isBuyDir(d);
 var q = window._pay ? window._pay[d.pair] : null;
 var payHtml = (q && q.pct !== null && q.type === (rowBuy ? "CALL" : "PUT")) ? ' <span style="font-size:11px;font-weight:600;opacity:.85;">' + q.pct + '%</span>' : "";
+if (d.slot) payHtml = " \uD83D\uDD12" + payHtml;
 return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isSel ? "1" : "0") + '" data-locked="' + (d.locked ? "1" : "0") + '">' +
 '<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + payHtml + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
 '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
@@ -167,7 +168,7 @@ _brkSt.until = 0;
 _brkSt.preKey = "";
 }
 tops = ["REV", "MOM"].map(function (type) {
-return rows.find(function (r) { return r && r.pair && r.type === type && (!tpl.length || tpl.indexOf(r.pair) >= 0); });
+return rows.find(function (r) { return r && r.pair && r.type === type && (!window._srvSlots || r.slot) && (!tpl.length || tpl.indexOf(r.pair) >= 0); });
 }).filter(Boolean).sort(_lsPbRank);
 for (i = 0; i < tops.length; i++) {
 x = tops[i];

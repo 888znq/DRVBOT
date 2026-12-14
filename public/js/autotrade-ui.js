@@ -547,6 +547,7 @@ st.bal = j.bal; st.cur = j.cur; STAKE = j.stake;
 if (j.mg) st.mg = j.mg;
 window._srvTop = j.top || null; window._srvTopAt = Date.now();
 window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt = Date.now();
+window._srvSlots = j.slots || null; window._srvSlotsAt = Date.now();
 window._pay = j.pay || {};
 refresh();
 }).catch(function () {});

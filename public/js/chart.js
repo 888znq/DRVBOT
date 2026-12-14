@@ -1,9 +1,10 @@
 // Interactive canvas chart engine (TC / PRO): price plot, signal overlays, pan/zoom, and redraw loop.
-(function () {
+var _tcCharts = [];
+function _tcMake(wrapId, cvId, slotType) {
 var TC = { W: 0, H: 0, dpr: 1, _rq: 0 };
 var MONO = "'Roboto Mono',monospace";
-TC.wrap = document.getElementById("tcWrap");
-TC.cv = document.getElementById("tcCanvas");
+TC.wrap = document.getElementById(wrapId);
+TC.cv = document.getElementById(cvId);
 TC.ctx = TC.cv.getContext("2d");
 function tcOffset() { return (currentStartTsUtc % 86400) + 19800; }
 function tcFmt(idx, sec) {
@@ -110,11 +111,20 @@ ctx.save(); ctx.globalAlpha = alpha; ctx.lineWidth = 1; ctx.setTransform(dpr * k
 function tcProDraw(ctx, W, H, dpr) {
 var sc = srvState.scan || {}, all = window._drvPairs || [];
 var topRows = Array.isArray(sc.pairBest) ? sc.pairBest.filter(function (x) { return !!x && !!x.pair; }) : [];
-var topSig = (topRows.length && allPairData[topRows[0].pair]) ? topRows[0] : null;
+var topSig = topRows.filter(function (x) { return x.type === slotType && !!allPairData[x.pair]; })[0] || null;
 var fcP = topSig ? String(topSig.pair) : "";
 if (PRO.topP !== fcP) { PRO.topP = fcP; proSet(fcP ? "session" : "live"); }
-window._tcFocusPair = fcP;
-window._tcFocusSig = topSig;
+if (slotType === "REV") { window._tcFocusPair = fcP; window._tcFocusSig = topSig; }
+if (!topSig) {
+PRO.view = null;
+ctx.save();
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+ctx.fillStyle = PC.bg; ctx.fillRect(0, 0, W, H);
+ctx.fillStyle = PC.mute; ctx.font = "600 11px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+ctx.fillText("WAITING FOR " + slotType + " SIGNAL...", W / 2, H / 2);
+ctx.restore();
+return;
+}
 var focus = !!(fcP && allPairData[fcP]), list = focus ? [fcP] : all;
 var nowF = Date.now() / 1000 - currentStartTsUtc, nowS = Math.floor(nowF), SB = _ssBounds(_ssSel);
 var sA = Math.max(0, SB.a), end = Math.min(nowS, Math.min(86400, SB.b) - 1), sLo = sA;
@@ -215,7 +225,7 @@ lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
 ctx.fillStyle = "rgba(15,23,42,.045)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
-ctx.fillText(focus ? getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
+ctx.fillText(focus ? slotType + " " + getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
 var sx = xOf(sA);
 if (sx > x0) { ctx.fillStyle = "rgba(15,23,42,.035)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
 var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
@@ -527,7 +537,7 @@ else proZoom(Math.max(0.6, Math.min(1.6, Math.exp(dy / 400))), local(e).x);
 }, { capture: true, passive: false });
 host.addEventListener("dblclick", function (e) {
 if (!mine(e)) return;
-e.stopPropagation(); proSet(window._tcFocusPair ? "session" : "live"); tcDraw();
+e.stopPropagation(); proSet(PRO.topP ? "session" : "live"); tcDraw();
 }, true);
 TC.cv.addEventListener("pointerleave", function () { PRO.hover = null; });
 })();
@@ -555,4 +565,9 @@ setInterval(function () { if (!document.hidden) tcDraw(); }, 40);
 window.addEventListener("resize", tcDraw);
 window.addEventListener("orientationchange", function () { setTimeout(tcDraw, 120); });
 if (window.ResizeObserver) new ResizeObserver(tcDraw).observe(TC.wrap);
-})();
+_tcCharts.push({ set: proSet, draw: tcDraw });
+}
+_tcMake("tcWrap", "tcCanvas", "REV");
+_tcMake("tcWrap2", "tcCanvas2", "MOM");
+window._tcViewSet = function (kind) { _tcCharts.forEach(function (c) { c.set(kind); }); };
+window.tcRedraw = function () { _tcCharts.forEach(function (c) { c.draw(); }); };
