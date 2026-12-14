@@ -189,7 +189,7 @@ if (!(c > 0)) return null;
 return currentStartTsUtc + (+be) - c;
 }
 function _isBuyDir(x) {
-return !!x && ((x.type === "REV" && x.col === "G") || (x.type === "MOM" && x.col === "R"));
+return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
 }
 function _lsPbLoss(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
 function _lsPbRank(a, b) {

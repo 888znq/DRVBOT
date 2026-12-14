@@ -12,7 +12,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const stake = () => { const s = Number(cfg().stake); return s >= MIN_AMT ? s : 1; };
   let ws = null, bal = null, cur = "USD", rid = 1;
   let loaded = false, res = null, nextScan = 0, sig = "";
-  const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map();
+  const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map(), pays = new Map();
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
@@ -98,12 +98,30 @@ exports.create = function ({ pairs, log, settings, data }) {
         const f = cb[m.req_id]; if (f) { delete cb[m.req_id]; f(m); }
       });
       ws.on("error", e => log("TRADE_WS", e.message));
-      ws.on("close", () => { ws = null; bal = null; loaded = false; busy.clear(); setTimeout(connect, 3000); });
+      ws.on("close", () => { ws = null; bal = null; loaded = false; busy.clear(); pays.clear(); setTimeout(connect, 3000); });
     } catch (e) { log("TRADE_AUTH", e.message); setTimeout(connect, 10000); }
+  }
+  function quote() {
+    const now = Date.now(), amt = stake();
+    let n = 0;
+    for (const x of pairLocks.values()) {
+      if (n >= 4) break;
+      const type = ctx._isBuyDir(x) ? "CALL" : "PUT", dur = Math.max(15, Number(x.c) || 0), key = type + "|" + dur + "|" + amt;
+      const old = pays.get(x.pair);
+      if (old && old.key === key && now - old.at < 15000) continue;
+      const rec = { key, at: now, type, pct: old && old.key === key ? old.pct : null };
+      const asked = send({ proposal: 1, amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair }, m => {
+        const ask = Number(m.proposal && m.proposal.ask_price), pay = Number(m.proposal && m.proposal.payout);
+        rec.pct = ask > 0 && pay > 0 ? Math.round((pay / ask - 1) * 100) : null;
+      });
+      if (!asked) return;
+      pays.set(x.pair, rec);
+      n++;
+    }
   }
   function buy(x, dur) {
     if (!on() || busy.has(x.pair) || !loaded || open(x.pair) || limit() || dur < Number(cfg().minDuration)) return;
-    const type = ctx._isBuyDir(x) ? "PUT" : "CALL", amt = stake();
+    const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
     const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
       if (m.error || !m.buy) return log("BUY_ERR", m.error && m.error.message);
@@ -157,7 +175,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   return {
     start() {
       if (TOKEN && APP_ID) connect(); else log("TRADE", "API_TOKEN / DERIV_APP_ID not set: scan only");
-      setInterval(() => { try { tick(); } catch (e) { log("SCAN_ERR", e.message); } }, 1000);
+      setInterval(() => { try { tick(); quote(); } catch (e) { log("SCAN_ERR", e.message); } }, 1000);
       setInterval(() => send({ ping: 1 }), 30000);
       setInterval(history, 60000);
     },
@@ -166,7 +184,8 @@ exports.create = function ({ pairs, log, settings, data }) {
       const all = [...pairLocks.values()].sort(ctx._lsPbRank);
       const tp = all.length ? all[0] : (res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null);
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
-      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig) };
+      const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct }]));
+      return { bal, cur, stake: stake(), auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
     }
   };
 };

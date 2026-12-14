@@ -411,7 +411,7 @@ rollDay();
 if (!st.on) return;
 if (st.pnl <= -MAX_LOSS) { st.on = false; flash("LIMIT"); return; }
 if (Object.keys(st.c).length) return;
-var sym = String(x.pair), type = _isBuyDir(x) ? "PUT" : "CALL";
+var sym = String(x.pair), type = _isBuyDir(x) ? "CALL" : "PUT";
 if (window._drvPairs.indexOf(sym) < 0) return;
 st.busy = true;
 setTimeout(function () { st.busy = false; }, 10000);
@@ -480,6 +480,7 @@ st.sessions = j.sessions || null;
 st.bal = j.bal; st.cur = j.cur; st.lbl = j.label; STAKE = j.stake;
 window._srvTop = j.top || null; window._srvTopAt = Date.now();
 window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt = Date.now();
+window._pay = j.pay || {};
 refresh();
 }).catch(function () {});
 }

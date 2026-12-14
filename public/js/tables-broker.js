@@ -23,8 +23,10 @@ var k = _sigKey(d);
 window._wpTmrMap[k] = d;
 var isSel = !!(selKey && k === selKey);
 var rowBuy = _isBuyDir(d);
+var q = window._pay ? window._pay[d.pair] : null;
+var payHtml = (q && q.pct !== null && q.type === (rowBuy ? "CALL" : "PUT")) ? ' <span style="font-size:11px;font-weight:600;opacity:.85;">' + q.pct + '%</span>' : "";
 return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isSel ? "1" : "0") + '" data-locked="' + (d.locked ? "1" : "0") + '">' +
-'<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
+'<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + payHtml + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
 '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
 '<td style="width:9%;text-align:center;">R' + d.r + '</td>' +
 '<td style="width:15%;text-align:center;">X' + d.s1 + '-X' + d.s2 + '</td>' +
@@ -68,7 +70,8 @@ var _brkDone = {}, _brkDoneN = 0;
 var _brkSt = { locks: {}, preKey: "", selPair: "" };
 function _brkClean(p) { return String(p || "").replace(/^(frx|cry)/i, ""); }
 function _brkCopyFb(txt) {
-var ta = null;
+var ta = null, ae = document.activeElement;
+if (!document.hasFocus() || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
 try {
 ta = document.createElement("textarea");
 ta.value = txt;
