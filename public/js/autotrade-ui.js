@@ -8,7 +8,7 @@ var AMT_KEY = "wsTradeAmt", MIN_AMT = 0.35;
 st.trades = [];
 st.sessions = null;
 st.dayOpen = false;
-st.mg = { mgMult: 2.3, mgSteps: 8, mgPayout: 88 };
+st.mg = { mgMult: 2.3, mgSteps: 8, mgPayout: 88, step: 0, ladder: [] };
 st.mgOpen = false;
 window._mg = function () { return st.mg; };
 try {
@@ -163,32 +163,28 @@ return '<div class="atlRow" style="border-color:' + color + '"><span>' + side + 
 }).join("");
 if (box._h !== html) { box._h = html; box.innerHTML = html; }
 }
-function mgPlan(seq) {
-var mult = +st.mg.mgMult || 2.3, steps = Math.max(1, +st.mg.mgSteps || 8), rate = (+st.mg.mgPayout || 88) / 100;
-var rows = [], need = 0, i, bet, ret;
-for (i = 0; i < steps; i++) {
-bet = Math.max(MIN_AMT, Math.round(STAKE * Math.pow(mult, i) * 100) / 100);
+function mgPlan() {
+var rate = (+st.mg.mgPayout || 88) / 100, need = 0;
+var rows = (st.mg.ladder || []).map(function (bet) {
 need = Math.round((need + bet) * 100) / 100;
-ret = Math.round(bet * (1 + rate) * 100) / 100;
-rows.push({ bet: bet, ret: ret, need: need, profit: Math.round((ret - need) * 100) / 100 });
-}
-var k = 0, sim = 0, busts = 0, at = [];
-seq.forEach(function (r) {
-at.push(k + 1);
-if (r.status === "WON") { sim += rows[k].ret - rows[k].bet; k = 0; return; }
-sim -= rows[k].bet;
-k++;
-if (k >= steps) { k = 0; busts++; }
+var ret = Math.round(bet * (1 + rate) * 100) / 100;
+return { bet: bet, ret: ret, need: need, profit: Math.round((ret - need) * 100) / 100 };
 });
-return { rows: rows, at: at, next: k, sim: Math.round(sim * 100) / 100, busts: busts };
+return { rows: rows, next: +st.mg.step || 0 };
+}
+function mgStepOf(amt) {
+var lad = st.mg.ladder || [];
+for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.005) return i + 1;
+return "";
 }
 function mgStrip(strip, dots, mg) {
 var chips = mg.rows.map(function (x, i) {
 return '<span class="mgChip' + (i === mg.next ? " now" : "") + '"><b>' + (i + 1) + '</b> ' + x.bet.toFixed(2) + '</span>';
 }).join("");
+var last = mg.rows[mg.rows.length - 1], nx = mg.rows[mg.next];
 var html = '<div class="mgDots">' + dots + '</div><button type="button" class="mgRow" title="Open full calculator table">' + chips +
-'<span class="mgChip">NEED ' + mg.rows[mg.rows.length - 1].need.toFixed(2) + '$</span>' +
-'<span class="mgChip" style="color:' + pnlColor(mg.sim) + '">SIM ' + money(mg.sim) + '$' + (mg.busts ? " BUST " + mg.busts : "") + '</span></button>';
+'<span class="mgChip">NEED ' + (last ? last.need.toFixed(2) : "0.00") + '$</span>' +
+'<span class="mgChip now">NEXT ' + (nx ? nx.bet.toFixed(2) : "...") + '$</span></button>';
 if (strip._h === html) return;
 var oldRow = strip.querySelector(".mgRow"), left = oldRow ? oldRow.scrollLeft : 0;
 strip._h = html;
@@ -256,9 +252,9 @@ box.innerHTML = html;
 Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = pt[i] || 0; });
 }
 seq.sort(function (a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); });
-var mg = mgPlan(seq);
-var dots = seq.map(function (r, i) {
-return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | STEP ' + mg.at[i] + ' BET ' + mg.rows[mg.at[i] - 1].bet.toFixed(2) + '">' + mg.at[i] + '</i>';
+var mg = mgPlan();
+var dots = seq.map(function (r) {
+return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
 }).join("");
 var strip = document.getElementById("atStrip");
 if (strip) mgStrip(strip, dots, mg);

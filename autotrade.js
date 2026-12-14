@@ -1,15 +1,18 @@
 "use strict";
 // Server-side scanner and DEMO-account trader.
-// Every trade setting (autoTrade, stake, maxLoss, minDuration, signalMaxAge, pairs) is read LIVE from the settings store,
+// Every trade setting (autoTrade, stake, maxLoss, minDuration, signalMaxAge, pairs, mgMult, mgSteps, mgPayout) is read LIVE from the settings store,
 // so a change made on the bottom bar applies on the very next tick.
+// PARITY RULE for every future patch: any trade control or trade figure added to the page must be applied here on the server in the same patch.
+// Never ship a display-only or simulated trading feature.
 const fs = require("fs"), path = require("path"), vm = require("vm"), WebSocket = require("ws");
-const BASE = "https://api.derivws.com", MIN_AMT = 0.35, MIN_PAY = 85;
+const BASE = "https://api.derivws.com", MIN_AMT = 0.35;
 
 exports.create = function ({ pairs, log, settings, data }) {
   const APP_ID = process.env.DERIV_APP_ID || "", TOKEN = process.env.API_TOKEN || "";
   const cfg = () => settings.getValues();
   const on = () => cfg().autoTrade === true;
-  const stake = () => { const s = Number(cfg().stake); return s >= MIN_AMT ? s : MIN_AMT; };
+  const baseStake = () => { const s = Number(cfg().stake); return s >= MIN_AMT ? s : MIN_AMT; };
+  const minPay = () => Number(cfg().mgPayout) || 88;
   let ws = null, bal = null, cur = "USD", rid = 1;
   let loaded = false, res = null, nextScan = 0, sig = "";
   const trades = new Map(), cb = {}, done = new Set(), busy = new Set(), locks = new Map(), pairLocks = new Map(), pays = new Map();
@@ -21,7 +24,20 @@ exports.create = function ({ pairs, log, settings, data }) {
   const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
   const today = () => [...trades.values()].filter(t => t.t >= day0() * 1000);
   const pnl = () => Math.round(today().reduce((a, t) => a + (t.profit || 0), 0) * 100) / 100;
-  const limit = () => { const m = Number(cfg().maxLoss); return m > 0 && pnl() <= -m; };
+  const ladder = () => {
+    const c = cfg(), mult = Number(c.mgMult) || 2.3, steps = Math.max(1, Number(c.mgSteps) || 8), base = baseStake();
+    return Array.from({ length: steps }, (_, i) => Math.max(MIN_AMT, Math.round(base * Math.pow(mult, i) * 100) / 100));
+  };
+  const stepNow = lad => {
+    let last = null;
+    for (const t of today()) if ((t.status === "WON" || t.status === "LOST") && (!last || t.t > last.t)) last = t;
+    if (!last || last.status === "WON") return 0;
+    const i = lad.findIndex(b => Math.abs(b - last.amt) < 0.005);
+    return i < 0 || i + 1 >= lad.length ? 0 : i + 1;
+  };
+  const stake = () => { const lad = ladder(); return lad[stepNow(lad)]; };
+  const inFlight = () => busy.size > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 600);
+  const limit = () => { const m = Number(cfg().maxLoss); return m > 0 && pnl() - stake() < -m; };
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
   const sessionMin = () => { const m = Number(cfg().ssMin); return Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; };
   function daySessions() {
@@ -120,7 +136,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     }
   }
   function buy(x, dur) {
-    if (!on() || busy.has(x.pair) || !loaded || open(x.pair) || limit() || dur < Number(cfg().minDuration)) return;
+    if (!on() || !loaded || inFlight() || limit() || dur < Number(cfg().minDuration)) return;
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake();
     const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
@@ -160,6 +176,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     if (!pairLocks.size) return;
     var activeSigs = [...pairLocks.values()].sort(ctx._lsPbRank);
     for (const x of activeSigs) {
+      if (inFlight()) break;
       if (!c.pairs.includes(x.pair) || now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
       const pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
@@ -167,7 +184,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
       if (now - start > Number(c.signalMaxAge) || now < start - 2 || !(left > 0) || done.has(id)) continue;
       const q = pays.get(x.pair);
-      if (!q || q.type !== (ctx._isBuyDir(x) ? "CALL" : "PUT") || !(q.pct >= MIN_PAY)) continue;
+      if (!q || q.type !== (ctx._isBuyDir(x) ? "CALL" : "PUT") || !(q.pct >= minPay())) continue;
       done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
       locks.set(x.pair, start + Number(x.c));
       log("SIGNAL", id);
@@ -186,9 +203,10 @@ exports.create = function ({ pairs, log, settings, data }) {
       const all = [...pairLocks.values()].sort(ctx._lsPbRank);
       const tp = all.length ? all[0] : (res && res.pairBest && res.pairBest.length ? res.pairBest.slice().sort(ctx._lsPbRank)[0] : null);
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
-      const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < MIN_PAY }]));
-      const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: Number(cfg().mgPayout) };
-      return { bal, cur, stake: stake(), mg, auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
+      const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
+      const lad = ladder();
+      const mg = { mgMult: Number(cfg().mgMult), mgSteps: Number(cfg().mgSteps), mgPayout: minPay(), ladder: lad, step: stepNow(lad) };
+      return { bal, cur, stake: baseStake(), mg, auto: on(), label: limit() ? "LIMIT" : "", trades: today().sort((a, b) => b.t - a.t), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay };
     }
   };
 };

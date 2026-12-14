@@ -52,7 +52,7 @@ var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag =
 var _ucOrderKey = "wsUnifiedBarOrderV4";
 var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "mgMult", "mgSteps", "mgPayout", "maxLoss", "minDur", "sigAge", "bal", "log"];
 var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgSteps: 1, mgPayout: 1, maxLoss: 1, minDur: 1, sigAge: 1, bal: 1, log: 1 };
-var _ucHidden = { auto: 1, pairs: 1, maxLoss: 1, minDur: 1, sigAge: 1, log: 1 };
+var _ucHidden = { auto: 1, pairs: 1, minDur: 1, sigAge: 1, log: 1 };
 var _ucSessFallback = [
 { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
 { value: 30, label: "30m" }, { value: 60, label: "1h" }, { value: 120, label: "2h" },
@@ -253,7 +253,7 @@ r0Only: '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-
 amt: '<button type="button" class="ucBtn' + (_ucErrKey === "amt" ? " ucErr" : "") + '" data-uc-id="amt" data-uc-key="amt" title="Click: Edit Trade Amount | Hold: Move">' + Number(amtV).toFixed(2) + ' $</button>',
 mgMult: '<button type="button" class="ucBtn' + (_ucErrKey === "mgMult" ? " ucErr" : "") + '" data-uc-id="mgMult" data-uc-key="mgMult" title="Click: Edit Multiplier | Hold: Move">' + _ucNum(mgV.mgMult) + 'x</button>',
 mgSteps: '<button type="button" class="ucBtn' + (_ucErrKey === "mgSteps" ? " ucErr" : "") + '" data-uc-id="mgSteps" data-uc-key="mgSteps" title="Click: Edit Steps | Hold: Move">' + _ucNum(mgV.mgSteps) + ' STEPS</button>',
-mgPayout: '<button type="button" class="ucBtn' + (_ucErrKey === "mgPayout" ? " ucErr" : "") + '" data-uc-id="mgPayout" data-uc-key="mgPayout" title="Click: Edit Payout % | Hold: Move">' + _ucNum(mgV.mgPayout) + '%</button>',
+mgPayout: '<button type="button" class="ucBtn' + (_ucErrKey === "mgPayout" ? " ucErr" : "") + '" data-uc-id="mgPayout" data-uc-key="mgPayout" title="Click: Edit Minimum Payout % to trade | Hold: Move">' + _ucNum(mgV.mgPayout) + '%</button>',
 auto: '<button type="button" class="ucBtn' + (autoOn ? " on" : "") + '" data-uc-id="auto" data-uc-bool="autoTrade" title="Click: Auto Trade ' + (autoOn ? "ON (click to turn OFF)" : "OFF (click to turn ON)") + ' | Hold: Move">AUTO</button>',
 pairs: '<button type="button" class="ucBtn" data-uc-id="pairs" data-uc-act="pairs" title="Click: Choose Trade Pairs (' + _esc(pairsArr.join(", ")) + ') | Hold: Move">P' + pairsArr.length + '</button>',
 maxLoss: '<button type="button" class="ucBtn' + (_ucErrKey === "maxLoss" ? " ucErr" : "") + '" data-uc-id="maxLoss" data-uc-key="maxLoss" title="Click: Edit Daily Loss Limit, 0 = no limit | Hold: Move">' + (maxLoss > 0 ? "L" + _ucNum(maxLoss) + "$" : "L OFF") + '</button>',
