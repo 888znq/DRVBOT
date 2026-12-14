@@ -74,7 +74,11 @@ s.textContent =
 "#atDay .atdWL{font-size:11px;opacity:.75;white-space:nowrap;}" +
 "#atDay .atdPnl{font-weight:700;text-align:right;min-width:68px;white-space:nowrap;}" +
 "#atDay .atdEmpty{padding:20px 12px;text-align:center;font-size:12px;opacity:.65;letter-spacing:.4px;}" +
-"#atDay .atdFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--surf2,rgba(255,255,255,.06));border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}";
+"#atDay .atdFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--surf2,rgba(255,255,255,.06));border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}" +
+".atpDotsBtn{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:100%;border:0;border-top:var(--bw,1px) solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:11px;font-weight:700;letter-spacing:.4px;padding:6px 4px;cursor:pointer;}" +
+".atpDotsBtn:hover{filter:brightness(1.25);}" +
+"#atDay .atdGrid{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;}" +
+"#atDay .atdDot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:10px;font-weight:700;font-style:normal;color:#fff;}";
 document.head.appendChild(s);
 }
 function ensureDayModal() {
@@ -104,10 +108,24 @@ return '<div class="atdRow"><span class="atdSess"><b>S' + s.sess + '</b> ' + hm(
 }).join("") : '<div class="atdEmpty">NO COMPLETED SESSIONS</div>';
 var headMeta = 'DAILY SESSIONS (FROM ' + hm(d.day0) + ')';
 var footLeft = 'DAILY TOTAL' + (d.count ? ' \u00B7 ' + d.wins + 'W ' + d.losses + 'L' : '');
+var total = d.total;
+if (st.dayView === "dots") {
+var seq = daySeq(), wins = 0;
+total = 0;
+var dots = seq.map(function (r) {
+var won = r.status === "WON";
+if (won) wins++;
+total = Math.round((total + (+r.profit || 0)) * 100) / 100;
+return '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
+}).join("");
+headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
+footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '');
+rows = seq.length ? '<div class="atdGrid">' + dots + '</div>' : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
+}
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
 '<div class="atdBody">' + rows + '</div>' +
-'<div class="atdFoot"><span>' + footLeft + '</span><span style="color:' + pnlColor(d.total) + '">' + money(d.total) + ' $</span></div>' +
+'<div class="atdFoot"><span>' + footLeft + '</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
 '</div>';
 if (el._h !== html) {
 var prev = el.querySelector(".atdBody");
@@ -119,7 +137,14 @@ if (next) next.scrollTop = sc;
 }
 el.classList.add("open");
 }
-function openDayModal() {
+function daySeq() {
+var from = Math.floor(Date.now() / 86400000) * 86400000;
+return (st.trades || []).filter(function (r) {
+return r.t >= from && (r.status === "WON" || r.status === "LOST");
+}).sort(function (a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); });
+}
+function openDayModal(view) {
+st.dayView = view || "sess";
 st.dayOpen = true;
 renderDayModal();
 }
@@ -244,7 +269,8 @@ var html = '<div class="atpHead"><button type="button" class="atpNav" data-nav="
 '<span>S' + sess + ' ' + hm(day0 + bounds.a) + ' - ' + hm(day0 + bounds.b - 1) + (open ? ' | OPEN ' + open : '') + '</span>' +
 '<button type="button" class="atpNav" data-nav="1" title="Next Session"' + (sess >= cur ? ' disabled' : '') + '>\u25B6\uFE0E</button></div>' +
 '<div class="atpCols">' + col("WIN", won, "var(--sig-up)") + col("LOSS", lost, "var(--sig-dn)") + '</div>' +
-'<button type="button" class="atpTotal" data-day="1" title="Daily session breakdown (from ' + hm(day0) + ')" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</button>';
+'<button type="button" class="atpTotal" data-day="1" title="Daily session breakdown (from ' + hm(day0) + ')" style="color:' + totalColor + '">TOTAL ' + money(total) + ' $</button>' +
+'<button type="button" class="atpDotsBtn" data-dots="1" title="All results of today in order (resets at ' + hm(day0) + ')">\u25CF TODAY DOTS ' + daySeq().length + '</button>';
 if (box._h !== html) {
 var pt = Array.prototype.map.call(box.querySelectorAll(".atpCol"), function (c) { return c.scrollTop; });
 box._h = html;
@@ -272,6 +298,7 @@ var navBox = document.getElementById("atPanel");
 if (navBox) navBox.addEventListener("click", function (ev) {
 var dy = ev.target && ev.target.closest ? ev.target.closest("[data-day]") : null;
 if (dy) { openDayModal(); return; }
+if (ev.target && ev.target.closest && ev.target.closest("[data-dots]")) { openDayModal("dots"); return; }
 var b = ev.target && ev.target.closest ? ev.target.closest("button[data-nav]") : null;
 if (!b || b.disabled) return;
 var next = Math.max(1, Math.min(navBox._cur, navBox._sess + Number(b.getAttribute("data-nav"))));
