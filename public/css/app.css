@@ -89,10 +89,12 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .atDot.r{background:var(--sig-dn);}
 #atStrip{height:auto;flex-direction:column;flex-wrap:nowrap;overflow:hidden;}
 .mgDots{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;max-height:36px;overflow-y:auto;scrollbar-width:none;}
-.mgRow{display:flex;gap:3px;width:100%;overflow-x:auto;scrollbar-width:none;border:0;background:transparent;cursor:pointer;outline:none;}
+.mgRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px;width:100%;max-height:42vh;overflow-x:hidden!important;overflow-y:auto;scrollbar-width:none;border:0;background:transparent;cursor:pointer;outline:none;}
 .mgDots::-webkit-scrollbar,.mgRow::-webkit-scrollbar{display:none;}
 .mgChip{flex:1 0 auto;padding:4px 6px;border-radius:6px;background:var(--elev);color:#FFFFFF;font:600 10px 'Roboto Mono',monospace;text-align:center;white-space:nowrap;}
 .mgChip.now{background:var(--blue);}
+.mgRow>.mgChip{grid-column:1/-1;min-width:0;padding-top:2px;padding-bottom:2px;white-space:normal!important;}
+.mgRow>.mgChip:nth-last-child(-n+2){grid-column:auto;}
 #atMg{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.72);}
 #atMg.open{display:flex;}
 #atMg .mgCard{width:min(460px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf);border:var(--bw) solid var(--elev);border-radius:12px;overflow:hidden;color:#FFFFFF;}
