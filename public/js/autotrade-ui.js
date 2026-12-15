@@ -123,7 +123,7 @@ if (r.n) return '<i class="atdDot" style="background:#FACC15;color:#0B0E14" titl
 var won = r.status === "WON";
 if (won) wins++;
 total = Math.round((total + (+r.profit || 0)) * 100) / 100;
-return '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
+return '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r.sn || mgStepOf(+r.amt)) + '</i>';
 }).join("");
 var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
@@ -340,7 +340,7 @@ Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { 
 var mg = mgPlan();
 var dots = daySeq().concat(skipList()).sort(bySettle).slice(-200).reverse().map(function (r) {
 if (r.n) return '<i class="atDot y" title="' + skipTip(r) + '">' + r.n + '</i>';
-return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + mgStepOf(+r.amt) + '</i>';
+return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r.sn || mgStepOf(+r.amt)) + '</i>';
 }).join("");
 var strip = document.getElementById("atStrip");
 if (strip) mgStrip(strip, dots, mg);

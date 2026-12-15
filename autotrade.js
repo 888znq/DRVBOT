@@ -40,6 +40,14 @@ exports.create = function ({ pairs, log, settings, data }) {
     for (const e of evs) n = e.st === "WON" ? 0 : (n + 1) % cap;
     return n;
   };
+  const stepLabels = () => {
+    const cap = lossCap(), cut = day0() * 1000, out = new Map();
+    const evs = today().filter(t => t.status === "WON" || t.status === "LOST").map(t => ({ id: t.id, t: t.t, st: t.status, real: true }))
+      .concat(settings.getVirt().filter(v => v.t >= cut).map(v => ({ t: v.t, st: v.st, real: false }))).sort((a, b) => a.t - b.t);
+    let n = 0;
+    for (const e of evs) { if (e.real) out.set(e.id, n + 1); n = e.st === "WON" ? 0 : (n + 1) % cap; }
+    return out;
+  };
   const stake = () => { const lad = ladder(); return lad[Math.min(lad.length - 1, Math.max(0, stepNow() - waitN()))]; };
   const pxAt = (arr, i) => {
     if (!arr) return 0;
@@ -288,7 +296,9 @@ exports.create = function ({ pairs, log, settings, data }) {
       const mg = { mgMult: Number(cfg().mgMult), mgSteps: lossCap(), mgWait: waitN(), mgPayout: minPay(), betSteps: lad.length, payX: Math.round((1 + minPay() / 100) * 10000) / 10000, ladder: lad, step, virtual: vOut };
       const whyOut = {};
       for (const k of Object.keys(whyMap)) if (Date.now() - whyMap[k].at < 5000) whyOut[k] = { pair: whyMap[k].pair, why: whyMap[k].why };
-      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), skips: settings.getVirt().filter(v => v.t >= day0() * 1000), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay, why: whyOut };
+      const lab = stepLabels();
+      const tradesOut = today().sort((a, b) => b.t - a.t).map(t => Object.assign({}, t, { sn: lab.get(t.id) || 0 }));
+      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: tradesOut, skips: settings.getVirt().filter(v => v.t >= day0() * 1000), sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), pay, why: whyOut };
     }
   };
 };
