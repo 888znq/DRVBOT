@@ -262,12 +262,16 @@ var bet = virt ? "" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (
 var cells = virt ? '<span></span><span></span><span></span><span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span>';
 body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
 }
+var ico = function (t, d) { return '<svg class="mgIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>' + t + '</title>' + d + '</svg>'; };
+var icoSteps = ico("STEPS", '<path d="M7 2v20M17 2v20M7 6h10M7 10h10M7 14h10M7 18h10"/>');
+var icoNeed = ico("MONEY NEEDED", '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v4c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 10v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4M4 14v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/>');
+var icoProfit = ico("PROFIT", '<path d="M9 3h6l-1.5 3h-3z"/><path d="M10.5 6C6 8.5 4 12 4 15.5 4 19 7.5 21 12 21s8-2 8-5.5C20 12 18 8.5 13.5 6"/><path d="M12 10v8M14 11.5h-3a1.25 1.25 0 0 0 0 2.5h2a1.25 1.25 0 0 1 0 2.5h-3"/>');
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
-field("STEPS", "mgSteps", "key", steps, String(steps)) +
+field(icoSteps, "mgSteps", "key", steps, String(steps)) +
 field("", "mgMult", "key", mult, (+mult).toFixed(2) + "\u00D7") +
 field("", "mgPayout", "key", payX, num(st.mg.mgPayout || 88) + "%") +
-'<span class="mgF"><small>MONEY NEEDED</small></span><span class="mgF"><small>PROFIT</small></span></div></div>';
+'<span class="mgF"><small>' + icoNeed + '</small></span><span class="mgF"><small>' + icoProfit + '</small></span></div></div>';
 if (strip._h === html && !strip._dirty) return;
 var old = strip.querySelector(".mgSheet"), gap = old ? old.scrollHeight - old.clientHeight - old.scrollTop : 0;
 strip._h = html;
