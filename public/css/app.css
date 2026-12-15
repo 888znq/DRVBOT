@@ -91,33 +91,38 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .mgRow::-webkit-scrollbar{display:none;}
 .mgTop{display:flex;align-items:center;gap:8px;cursor:pointer;}
 .mgTop>.mgDots{flex:1 1 0;min-width:0;}
-.mgSheet{width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(160,180,255,.3);border-radius:12px;background:linear-gradient(135deg,#1D3B57,#18203E 45%,#2C1F5A);color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;}
+.mgSheet{--ln:rgba(148,197,214,.11);--sig-up:#34D399;--sig-dn:#FF5C6C;width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(56,189,248,.24);border-radius:12px;background:linear-gradient(180deg,#0E1823,#122231);color:#F1F7FB;font:700 12px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;box-shadow:0 4px 18px rgba(0,0,0,.4),0 0 14px rgba(56,189,248,.07);}
 .mgSheet::-webkit-scrollbar{display:none;}
 .mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:stretch;text-align:center;border-bottom:var(--bw) solid var(--ln);}
-.mgHd{position:sticky;bottom:0;z-index:1;border-bottom:0;color:#C3CCDD;background:linear-gradient(rgba(255,255,255,.05),rgba(255,255,255,.05)),linear-gradient(135deg,#1D3B57,#18203E 45%,#2C1F5A);}
-.mgLn{min-height:21px;}
-.mgHd>span{align-self:stretch;padding:4px 0;}
-.mgLn>span{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;padding-right:max(2px,calc(50% - 37px));}
+.mgHd{position:sticky;bottom:0;z-index:1;min-height:34px;border-bottom:0;border-top:var(--bw) solid rgba(56,189,248,.45);color:#9FC4D6;background:linear-gradient(180deg,#1B2E3F,#132331);box-shadow:0 -4px 10px rgba(0,0,0,.28);}
+.mgLn{min-height:22px;}
+.mgLn:nth-child(even){background:rgba(148,197,214,.04);}
+.mgLn:hover{filter:brightness(1.18);}
+.mgHd>span{align-self:stretch;padding:0 6px;}
+.mgLn>span{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;padding-right:max(2px,calc(50% - 30px));}
+.mgLn>span:nth-child(3){color:#8FD6FF;}
+.mgLn>span:nth-child(4){color:#B4C3D6;}
 .mgHd>span+span,.mgLn>span+span{border-left:var(--bw) solid var(--ln);}
 .mgLn>span:first-child,.mgLn>span:has(>.mgF){justify-content:center;padding-right:0;}
-.mgSub{display:block;width:96px;max-width:100%;height:20px;padding-right:11px;line-height:20px;text-align:right;color:#FFFFFF;}
-#atStrip .mgHd>span+span .ucBtn,#atStrip .mgHd>span+span .ucIn,#atStrip .mgLn .ucBtn,#atStrip .mgLn .ucIn{padding-right:10px;text-align:right;text-align-last:right;}
-#atStrip .mgLn .ucBtn,#atStrip .mgLn .ucIn{height:17px;}
-.mgLn.v{background:rgba(250,204,21,.08);}
-.mgLn.v.hit{background:rgba(250,204,21,.24);}
-.mgLn.l{background:rgba(255,77,94,.26);}
-.mgLn.w{background:rgba(34,197,94,.26);}
-.mgLn.now{background:rgba(2,111,211,.6);}
-.mgOrd{display:inline-block;min-width:52px;padding:0 8px;border:var(--bw) solid #1F5F8B;border-radius:999px;background:#17405E;color:#BFE3FF;font:700 10px 'Roboto Mono',monospace;line-height:14px;cursor:pointer;outline:none;}
-.mgOrd:hover{filter:brightness(1.4);}
-.mgOrd.on{background:var(--blue);border-color:#FFFFFF;color:#FFFFFF;}
-.mgLn.v .mgOrd{background:#FACC15;border-color:#FACC15;color:#0B0E14;}
-.mgLn.l .mgOrd{background:var(--sig-dn);border-color:var(--sig-dn);color:#0B0E14;}
-.mgLn.w .mgOrd{background:var(--sig-up);border-color:var(--sig-up);color:#0B0E14;}
+#atStrip .mgLn .ucBtn,#atStrip .mgLn .ucIn{height:18px;padding-right:16px;text-align:right;text-align-last:right;}
+#atStrip .mgHd>span:first-child .ucBtn,#atStrip .mgHd>span:first-child .ucIn{width:58px;}
+.mgLn.v{background:linear-gradient(90deg,rgba(250,204,21,.14),rgba(250,204,21,.04));box-shadow:inset 3px 0 0 rgba(250,204,21,.55);}
+.mgLn.v.hit{background:linear-gradient(90deg,rgba(250,204,21,.32),rgba(250,204,21,.10));box-shadow:inset 3px 0 0 #FACC15;}
+.mgLn.l{background:linear-gradient(90deg,rgba(255,92,108,.32),rgba(255,92,108,.10));box-shadow:inset 3px 0 0 #FF5C6C;}
+.mgLn.w{background:linear-gradient(90deg,rgba(52,211,153,.30),rgba(52,211,153,.09));box-shadow:inset 3px 0 0 #34D399;}
+.mgSheet .mgLn.now{background:linear-gradient(90deg,rgba(56,189,248,.40),rgba(99,102,241,.24) 50%,rgba(56,189,248,.40));box-shadow:inset 3px 0 0 #38BDF8,inset -3px 0 0 #38BDF8,inset 0 0 14px rgba(56,189,248,.28);}
+.mgOrd{display:inline-block;min-width:56px;padding:0 8px;border:var(--bw) solid #2C5670;border-radius:999px;background:linear-gradient(180deg,#1E3A50,#152B3C);color:#C4ECFA;font:700 10.5px 'Roboto Mono',monospace;line-height:15px;cursor:pointer;outline:none;}
+.mgOrd:hover{filter:brightness(1.3);}
+.mgOrd.on{background:linear-gradient(180deg,#38BDF8,#0284C7);border-color:#BAE6FD;color:#FFFFFF;box-shadow:0 0 8px rgba(56,189,248,.5);}
+.mgLn.v .mgOrd{background:linear-gradient(180deg,#FFE066,#F0B90B);border-color:#FFE066;color:#0B0E14;box-shadow:0 0 7px rgba(250,204,21,.35);}
+.mgLn.l .mgOrd{background:linear-gradient(180deg,#FF7D89,#F0465A);border-color:#FF7D89;color:#0B0E14;box-shadow:0 0 7px rgba(255,92,108,.4);}
+.mgLn.w .mgOrd{background:linear-gradient(180deg,#5EEAAD,#22B57A);border-color:#5EEAAD;color:#0B0E14;box-shadow:0 0 7px rgba(52,211,153,.4);}
 .mgLn .mgOrd.ucErr{background:var(--sig-dn);color:#FFFFFF;}
 .mgF{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;min-width:0;}
-.mgF>small{font-size:8.5px;letter-spacing:.04em;color:#C3CCDD;white-space:nowrap;}
-#atStrip .ucBtn,#atStrip .ucIn,#atStrip .ucSel{width:min(96px,100%);height:20px;border:var(--bw) solid var(--ln);border-radius:7px;background:#121C2E;color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;text-align:center;text-align-last:center;outline:none;cursor:pointer;}
+.mgHd>.mgF{flex-direction:row;gap:8px;}
+.mgF>small{font-size:9.5px;letter-spacing:.06em;color:#9FC4D6;white-space:nowrap;}
+#atStrip .ucBtn,#atStrip .ucIn,#atStrip .ucSel{width:min(96px,100%);height:22px;border:var(--bw) solid rgba(148,197,214,.22);border-radius:7px;background:linear-gradient(180deg,#09121B,#0F1C29);color:#FFFFFF;font:700 12px 'Roboto Mono',monospace;text-align:center;text-align-last:center;outline:none;cursor:pointer;box-shadow:inset 0 2px 5px rgba(0,0,0,.35);}
+#atStrip .ucBtn:hover{border-color:#38BDF8;}
 #atStrip .ucIn{cursor:text;user-select:text;-webkit-user-select:text;border-color:var(--up);}
 #atStrip .ucBtn.on{background:var(--blue);}
 #atStrip .ucBtn.ucErr{background:var(--sig-dn);}
