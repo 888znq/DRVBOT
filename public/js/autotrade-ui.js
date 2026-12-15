@@ -246,8 +246,8 @@ var stake = Number((srvState.settings && srvState.settings.stake) || STAKE).toFi
 var payX = String(+st.mg.payX || 1.88), mult = num(st.mg.mgMult || 2.3);
 var ordTxt = function (n) { return n + (n === 1 ? "st" : (n === 2 ? "nd" : (n === 3 ? "rd" : "th"))); };
 var skipBtn = function (i, txt) {
-var cls = i === wait && wait > 0 ? " on" : "";
-var tip = (i === wait && wait > 0) || (i === 0 && wait > 0) ? "Click: clear skipping" : (i === wait ? "Betting starts here" : "Click: start betting from this step");
+var cls = i === wait ? " on" : "";
+var tip = i === wait ? "First bet step: " + i + " loss(es) skipped" : "Click: skip " + i + " loss(es), first bet at " + ordTxt(i + 1);
 return '<button type="button" class="mgOrd' + cls + (err === "mgWait" ? " ucErr" : "") + '" data-mg-skip="' + i + '" title="' + tip + '">' + txt + '</button>';
 };
 var run = 0, winRow = -1;
@@ -350,7 +350,7 @@ if (mgHost) mgHost.addEventListener("click", function (ev) {
 if (ev.target && ev.target.closest && ev.target.closest(".mgTop")) { openDayModal("dots"); return; }
 var b = ev.target && ev.target.closest ? ev.target.closest("button[data-mg-skip]") : null;
 if (!b) return;
-var i = Number(b.getAttribute("data-mg-skip")), cur = +st.mg.mgWait || 0, next = i === cur ? 0 : i;
+var i = Number(b.getAttribute("data-mg-skip")), cur = +st.mg.mgWait || 0, next = i;
 if (next === cur) return;
 srvControl({ action: "set_settings", patch: { mgWait: next } }).then(function (res) {
 if (!res || !res.ok || res.saved === false) { if (window._ucFlashErr) window._ucFlashErr("mgWait"); return; }
