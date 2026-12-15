@@ -262,11 +262,11 @@ var bet = virt ? "VIRTUAL" : (i === wait ? field("", "amt", "key", stake, z(stak
 body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span><span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span></div>';
 }
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
-'<div class="mgSheet"><div class="mgHd">' +
+'<div class="mgSheet">' + body + '<div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
 field("MULTIPLIER", "mgMult", "key", mult, (+mult).toFixed(2)) +
 field("PAYOUT", "mgPayout", "key", payX, (+payX).toFixed(2)) +
-'<span class="mgF"><small>MONEY NEEDED</small><b class="mgSub">TOTAL $</b></span><span class="mgF"><small>PROFIT</small><b class="mgSub">IF WON $</b></span></div>' + body + '</div>';
+'<span class="mgF"><small>MONEY NEEDED</small><b class="mgSub">TOTAL $</b></span><span class="mgF"><small>PROFIT</small><b class="mgSub">IF WON $</b></span></div></div>';
 if (strip._h === html && !strip._dirty) return;
 var old = strip.querySelector(".mgSheet"), gap = old ? old.scrollHeight - old.clientHeight - old.scrollTop : 0;
 strip._h = html;
