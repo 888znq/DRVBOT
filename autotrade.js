@@ -129,6 +129,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       amt: Number(c.buy_price || old.amt || 0), exp: Number(c.date_expiry || old.exp || c.sell_time || 0),
       live: Number(c.profit || 0), profit, status: over ? (profit > 0 ? "WON" : "LOST") : "OPEN"
     });
+    if (loaded && over && old.status !== "WON" && old.status !== "LOST" && global._DRV_ON_TRADE) { try { global._DRV_ON_TRADE(); } catch {} }
   }
   function history(to) {
     var req = { profit_table: 1, description: 1, sort: "DESC", limit: 500, date_from: String(day0()) };
@@ -249,6 +250,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const win = v.up ? ex > v.entry : ex < v.entry;
       settings.addVirt({ t: v.t, sym: v.pair, st: win ? "WON" : "LOST", n: v.n, exp: v.day + v.xi });
       log("VIRTUAL", v.pair + " " + (win ? "WON" : "LOST"));
+      if (global._DRV_ON_VIRTUAL) { try { global._DRV_ON_VIRTUAL(); } catch {} }
     }
     for (var x of armed()) {
       if (!isX1X2(x) || now < (locks.get(x.pair) || 0) || vpend.length) continue;

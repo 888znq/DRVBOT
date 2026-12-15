@@ -14,6 +14,7 @@ const { createLiveFeed } = require("./src/live-feed");
 const { createRequestHandler } = require("./src/http-routes");
 const { createWsBridge } = require("./src/ws-bridge");
 const { createSettings } = require("./settings");
+const { createTelemetrySync } = require("./src/telemetry-sync");
 
 process.on("uncaughtException", e => log("UNCAUGHT_EXCEPTION", e && e.stack ? e.stack : String(e)));
 process.on("unhandledRejection", e => log("UNHANDLED_REJECTION", e && e.stack ? e.stack : String(e)));
@@ -42,6 +43,7 @@ const trader = require("./autotrade").create({
   }
 });
 
+const telemetry = createTelemetrySync({ store, liveFeed, settings, trader, log });
 let bridge = null;
 const handleRequest = createRequestHandler({
   store,
@@ -50,6 +52,7 @@ const handleRequest = createRequestHandler({
   liveFeed,
   settings,
   trader,
+  telemetry,
   bridge: () => bridge,
   publicDir: path.join(__dirname, "public")
 });
@@ -88,6 +91,7 @@ server.listen(PORT, async () => {
   else log("SETTINGS", "WARNING storage=" + settings.persistence() + ": set SETTINGS_FB_URL (Firebase) so settings survive Render restarts and redeploys");
   if (!process.env.ADMIN_KEY) log("SETTINGS", "WARNING ADMIN_KEY not set: anyone with the URL can change settings");
   trader.start();
+  telemetry.start();
   liveFeed.connectLiveWs(false);
   backfill.runBackfill("startup", null);
 });

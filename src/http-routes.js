@@ -48,7 +48,7 @@ function readJsonBody(req) {
   });
 }
 
-function createRequestHandler({ store, marketHours, backfill, liveFeed, settings, trader, bridge, publicDir }) {
+function createRequestHandler({ store, marketHours, backfill, liveFeed, settings, trader, bridge, telemetry, publicDir }) {
   const STATIC_SCHEMA = settings.getSchema();
   const ADMIN_KEY = String(process.env.ADMIN_KEY || "");
   const PUBLIC_ROOT = path.resolve(publicDir);
@@ -260,7 +260,13 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       return;
     }
 
-    if (req.method === "POST" && pathname === "/bridge/dispatch") {
+    if (req.method === "POST" && pathname === "/telemetry/sync-now") {
+      if (!telemetry) { sendJson(res, 503, { ok: false, error: "Telemetry unavailable" }); return; }
+      sendJson(res, 200, await telemetry.pushNow("MANUAL_SYNC"));
+      return;
+    }
+
+if (req.method === "POST" && pathname === "/bridge/dispatch") {
       try {
         const auth = adminOk(req);
         if (!auth.ok) { sendJson(res, auth.code, { ok: false, error: auth.error, auth: true }); return; }
@@ -300,6 +306,7 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
     }
 
     if (pathname === "/trade") return sendJson(res, 200, trader.view());
+    if (pathname === "/telemetry/snapshot") return sendJson(res, 200, telemetry ? telemetry.buildSnapshot("SNAPSHOT") : { ok: false, error: "Telemetry unavailable" });
 
     if (pathname === "/bridge/status") {
       const br = typeof bridge === "function" ? bridge() : bridge;
@@ -404,6 +411,7 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       store.checkRollover();
       sendJson(res, 200, {
         uptime: Math.floor(process.uptime()),
+        bootId: store.SERVER_BOOT_ID,
         lastRestart: startedAtIso,
         lastRestartEpoch: startedAtEpoch,
         activeDayEpoch: store.activeDayEpoch,
