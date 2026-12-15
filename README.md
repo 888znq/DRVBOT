@@ -46,3 +46,6 @@
   - `GET /bridge/status` — connected clients count & roles.
   - `POST /bridge/dispatch` — admin-authenticated broadcast (`{ "type": "reload_ui", "payload": {} }`).
 - `devpatch.js` automatically broadcasts `patch_applied` and `patch_pushed` over `/ws-bridge` so connected Thin Bridge shells hot-reload immediately with zero manual refresh.
+
+## DEV_HUB Telemetry & Reverse Patching
+- `TELEMETRY_WEBHOOK_URL`: DEV_HUB Google Apps Script `/exec` endpoint for real-time trade telemetry, 5m heartbeats, daily rollover, and 15s Tier-1 command polling (`src/telemetry-sync.js`).
