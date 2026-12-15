@@ -263,7 +263,7 @@ var cells = virt ? '<span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x
 var row = '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
 if (virt) skipped += row; else body += row;
 }
-if (skipped) body += '<div class="mgSkip">' + skipped + '<b>SKIPPED</b></div>';
+if (skipped) body += '<div class="mgSkip">' + skipped + '<b><i>SKIPPED</i></b></div>';
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
