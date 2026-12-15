@@ -264,9 +264,9 @@ body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + ski
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
-field("MULTIPLIER", "mgMult", "key", mult, (+mult).toFixed(2)) +
-field("PAYOUT", "mgPayout", "key", payX, (+payX).toFixed(2)) +
-'<span class="mgF"><small>MONEY NEEDED</small><b class="mgSub">TOTAL $</b></span><span class="mgF"><small>PROFIT</small><b class="mgSub">IF WON $</b></span></div></div>';
+field("", "mgMult", "key", mult, (+mult).toFixed(2) + "\u00D7") +
+field("", "mgPayout", "key", payX, num(st.mg.mgPayout || 88) + "%") +
+'<span class="mgF"><small>MONEY NEEDED</small></span><span class="mgF"><small>PROFIT</small></span></div></div>';
 if (strip._h === html && !strip._dirty) return;
 var old = strip.querySelector(".mgSheet"), gap = old ? old.scrollHeight - old.clientHeight - old.scrollTop : 0;
 strip._h = html;
