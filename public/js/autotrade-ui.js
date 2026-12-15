@@ -265,16 +265,14 @@ liveCls = openT.live > 0 ? " lvG" : (openT.live < 0 ? " lvR" : "");
 liveRow = virtT.step - 1;
 liveCls = " lvY";
 }
-var body = "", skipped = "";
+var body = "";
 for (var i = steps - 1; i >= 0; i--) {
 var virt = i < wait, x = virt ? null : mg.rows[i - wait];
 var state = virt ? " v" + (i < at || i === winRow ? " hit" : "") : (i === winRow ? " w" : (i < at ? " l" : ""));
 var bet = virt ? "" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
-var cells = virt ? '<span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span>';
-var row = '<div class="mgLn' + state + (i === at ? " now" : "") + (i === liveRow ? liveCls : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
-if (virt) skipped += row; else body += row;
+var cells = virt ? '<span></span><span></span><span></span><span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span>';
+body += '<div class="mgLn' + state + (i === at ? " now" : "") + (i === liveRow ? liveCls : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
 }
-if (skipped) body += '<div class="mgSkip">' + skipped + '<b><i>SKIPPED</i></b></div>';
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
