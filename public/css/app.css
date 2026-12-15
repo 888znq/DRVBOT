@@ -132,10 +132,17 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atStrip .mgOrd{background:transparent;border-color:var(--elev);color:#FFFFFF;box-shadow:none;}
 #atStrip .mgOrd.on{border-color:#FFFFFF;}
 #atStrip .mgLn.v .mgOrd{border-color:#FACC15;}
-#atStrip .mgLn.v.hit .mgOrd,#atStrip .mgLn.mgLn.lvY .mgOrd{background:#FACC15;border-color:#FACC15;color:#0B0E14;}
-#atStrip .mgLn.l .mgOrd,#atStrip .mgLn.mgLn.lvR .mgOrd{background:#FF4D5E;border-color:#FF4D5E;color:#0B0E14;}
-#atStrip .mgLn.w .mgOrd,#atStrip .mgLn.mgLn.lvG .mgOrd{background:#22C55E;border-color:#22C55E;color:#0B0E14;}
-#atStrip .mgLn.now .mgOrd,#atStrip .mgLn.lvY .mgOrd,#atStrip .mgLn.lvG .mgOrd,#atStrip .mgLn.lvR .mgOrd{box-shadow:0 0 0 2px #FFFFFF;}
+#atStrip .mgLn.now .mgOrd{box-shadow:0 0 0 2px #FFFFFF;}
+#atStrip .mgLn.v.hit{background:#FACC15;--ln:rgba(0,0,0,.2);}
+#atStrip .mgLn.mgLn.l{background:#FF4D5E;--ln:rgba(0,0,0,.2);}
+#atStrip .mgLn.mgLn.w{background:#22C55E;--ln:rgba(0,0,0,.2);}
+#atStrip .mgLn.mgLn.lvY{background:#FACC15;--ln:rgba(0,0,0,.2);}
+#atStrip .mgLn.mgLn.lvR{background:#FF4D5E;--ln:rgba(0,0,0,.2);}
+#atStrip .mgLn.mgLn.lvG{background:#22C55E;--ln:rgba(0,0,0,.2);}
+#atStrip .mgLn.v.hit>span,#atStrip .mgLn.mgLn.l>span,#atStrip .mgLn.mgLn.w>span,#atStrip .mgLn.mgLn.lvY>span,#atStrip .mgLn.mgLn.lvR>span,#atStrip .mgLn.mgLn.lvG>span{color:#0B0E14!important;}
+#atStrip .mgLn.v.hit .mgOrd,#atStrip .mgLn.mgLn.l .mgOrd,#atStrip .mgLn.mgLn.w .mgOrd{background:transparent;border-color:transparent;color:#0B0E14;box-shadow:none;}
+#atStrip .mgLn.mgLn.lvY .mgOrd,#atStrip .mgLn.mgLn.lvR .mgOrd,#atStrip .mgLn.mgLn.lvG .mgOrd{background:transparent;border-color:transparent;color:#0B0E14;box-shadow:none;}
+#atStrip .mgSheet .mgLn.l .ucBtn,#atStrip .mgSheet .mgLn.w .ucBtn,#atStrip .mgSheet .mgLn.lvY .ucBtn,#atStrip .mgSheet .mgLn.lvR .ucBtn,#atStrip .mgSheet .mgLn.lvG .ucBtn{color:#0B0E14;border-color:transparent;}
 #atStrip .mgSheet .mgLn .mgOrd.ucErr{background:#FF4D5E;border-color:#FFFFFF;color:#0B0E14;}
 #atMg{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.72);}
 #atMg.open{display:flex;}
