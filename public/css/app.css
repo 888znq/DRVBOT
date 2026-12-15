@@ -187,4 +187,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #main-container #wall-finder-pane td:first-child>div>div{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #main-container #wall-finder-pane td:first-child>div>b{flex:0 0 auto;padding-right:2px!important;margin-left:auto;}
 #main-container #wall-finder-pane td:first-child *{font-size:9.5px!important;line-height:1.1!important;}
+#rangePill{grid-column:1;grid-row:3;min-width:0;}
+:not(html):not(body):has(>[placeholder^="What should change"]){position:fixed!important;right:5px!important;bottom:5px!important;left:auto!important;top:auto!important;width:clamp(300px,27vw,440px)!important;min-width:clamp(300px,27vw,440px)!important;max-width:clamp(300px,27vw,440px)!important;height:32px!important;margin:0!important;transform:none!important;display:flex!important;z-index:2147483000!important;}
+[placeholder^="What should change"]{flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;}
 }
