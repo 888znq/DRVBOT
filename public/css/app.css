@@ -138,6 +138,28 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atStrip .ucIn{cursor:text;user-select:text;-webkit-user-select:text;border-color:var(--up);}
 #atStrip .ucBtn.on{background:var(--blue);}
 #atStrip .ucBtn.ucErr{background:var(--sig-dn);}
+#atStrip .mgSheet{--ln:rgba(255,255,255,.08);background:var(--surf);border-color:var(--elev);color:#FFFFFF;box-shadow:none;}
+#atStrip .mgHd{background:var(--surf);color:#FFFFFF;border-top-color:var(--elev);box-shadow:none;}
+#atStrip .mgF>small{color:#FFFFFF;}
+#atStrip .mgLn>span{color:#FFFFFF!important;}
+#atStrip .mgSheet .ucBtn{background:#0B0E14;border-color:var(--elev);color:#FFFFFF;box-shadow:none;}
+#atStrip .mgSheet .ucBtn:hover{border-color:#FFFFFF;}
+#atStrip .mgSheet .ucBtn.ucErr{background:#FF4D5E;color:#0B0E14;}
+#atStrip .mgLn.now{box-shadow:inset 3px 0 0 #FFFFFF,inset -3px 0 0 #FFFFFF;}
+#atStrip .mgLn.lvY{background:#FACC15;box-shadow:none;}
+#atStrip .mgLn.lvG{background:#22C55E;box-shadow:none;}
+#atStrip .mgLn.lvR{background:#FF4D5E;box-shadow:none;}
+#atStrip .mgLn.lvY>span,#atStrip .mgLn.lvG>span,#atStrip .mgLn.lvR>span{color:#0B0E14!important;}
+#atStrip .mgOrd{background:transparent;border-color:var(--elev);color:#FFFFFF;box-shadow:none;}
+#atStrip .mgOrd.on{background:#FFFFFF;border-color:#FFFFFF;color:#0B0E14;}
+#atStrip .mgLn.v .mgOrd{border-color:#FACC15;}
+#atStrip .mgLn.v.hit .mgOrd{background:#FACC15;color:#0B0E14;}
+#atStrip .mgLn.l .mgOrd{background:#FF4D5E;border-color:#FF4D5E;color:#0B0E14;}
+#atStrip .mgLn.w .mgOrd{background:#22C55E;border-color:#22C55E;color:#0B0E14;}
+#atStrip .mgLn.mgLn.lvY .mgOrd,#atStrip .mgLn.mgLn.lvG .mgOrd,#atStrip .mgLn.mgLn.lvR .mgOrd{background:#0B0E14;border-color:#0B0E14;color:#FFFFFF;}
+#atStrip .mgSheet .mgLn .mgOrd.ucErr{background:#FF4D5E;border-color:#FFFFFF;color:#0B0E14;}
+#atStrip .mgSkip>b>i{background:#0B0E14;color:#FACC15;box-shadow:none;}
+#atStrip .mgSkip>b::before,#atStrip .mgSkip>b::after{background:#FACC15;box-shadow:0 0 0 1px #141A23;}
 #atMg{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.72);}
 #atMg.open{display:flex;}
 #atMg .mgCard{width:min(460px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf);border:var(--bw) solid var(--elev);border-radius:12px;overflow:hidden;color:#FFFFFF;}
