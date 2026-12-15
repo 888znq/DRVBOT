@@ -94,7 +94,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .mgSheet{width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(160,180,255,.3);border-radius:12px;background:linear-gradient(135deg,#1D3B57,#18203E 45%,#2C1F5A);color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;}
 .mgSheet::-webkit-scrollbar{display:none;}
 .mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:stretch;text-align:center;border-bottom:var(--bw) solid var(--ln);}
-.mgHd{color:#C3CCDD;background:rgba(255,255,255,.05);}
+.mgHd{position:sticky;top:0;z-index:1;color:#C3CCDD;background:linear-gradient(rgba(255,255,255,.05),rgba(255,255,255,.05)),linear-gradient(135deg,#1D3B57,#18203E 45%,#2C1F5A);}
 .mgLn{min-height:21px;}
 .mgLn:last-child{border-bottom:0;}
 .mgHd>span{align-self:stretch;padding:4px 0;}

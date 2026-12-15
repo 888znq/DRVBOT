@@ -255,7 +255,7 @@ daySeq().concat(skipList()).sort(function (a, b) { return a.t - b.t; }).forEach(
 if ((r.status || r.st) === "WON") { winRow = run; run = 0; } else { winRow = -1; run = (run + 1) % steps; }
 });
 var body = "";
-for (var i = 0; i < steps; i++) {
+for (var i = steps - 1; i >= 0; i--) {
 var virt = i < wait, x = virt ? null : mg.rows[i - wait];
 var state = virt ? " v" + (i < at || i === winRow ? " hit" : "") : (i === winRow ? " w" : (i < at ? " l" : ""));
 var bet = virt ? "VIRTUAL" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
@@ -268,11 +268,12 @@ field("MULTIPLIER", "mgMult", "key", mult, (+mult).toFixed(2)) +
 field("PAYOUT", "mgPayout", "key", payX, (+payX).toFixed(2)) +
 '<span class="mgF"><small>MONEY NEEDED</small><b class="mgSub">TOTAL $</b></span><span class="mgF"><small>PROFIT</small><b class="mgSub">IF WON $</b></span></div>' + body + '</div>';
 if (strip._h === html && !strip._dirty) return;
-var old = strip.querySelector(".mgSheet"), top = old ? old.scrollTop : 0;
+var old = strip.querySelector(".mgSheet"), gap = old ? old.scrollHeight - old.clientHeight - old.scrollTop : 0;
 strip._h = html;
 strip._dirty = false;
 strip.innerHTML = html;
-strip.querySelector(".mgSheet").scrollTop = top;
+var sheet = strip.querySelector(".mgSheet");
+sheet.scrollTop = sheet.scrollHeight - sheet.clientHeight - gap;
 }
 function mgModal(mg) {
 var el = document.getElementById("atMg");
