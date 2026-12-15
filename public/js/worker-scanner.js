@@ -1,6 +1,6 @@
 // Web Worker pool scanner (_lsWorkerMain), chunk merge, ranking, and 1s scan loop.
 function _lsWorkerMain() {
-var PRE = 900, LV = 6, bestSince = {}, rsig = "", lsess = -1;
+var PRE = 900, LV = 1, bestSince = {}, rsig = "", lsess = -1;
 function ssBounds(ssMin, sess) {
 var w = ssMin > 0 ? ssMin : 1440, n = Math.max(1, Math.round(1440 / w)), ss = Math.round(86400 / n);
 if (sess < 1 || sess > n) return { a: 0, b: 86401, n: n };
