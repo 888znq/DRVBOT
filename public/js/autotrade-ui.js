@@ -254,13 +254,16 @@ var run = 0, winRow = -1;
 daySeq().concat(skipList()).sort(function (a, b) { return a.t - b.t; }).forEach(function (r) {
 if ((r.status || r.st) === "WON") { winRow = run; run = 0; } else { winRow = -1; run = (run + 1) % steps; }
 });
-var body = "";
+var body = "", skipped = "";
 for (var i = steps - 1; i >= 0; i--) {
 var virt = i < wait, x = virt ? null : mg.rows[i - wait];
 var state = virt ? " v" + (i < at || i === winRow ? " hit" : "") : (i === winRow ? " w" : (i < at ? " l" : ""));
-var bet = virt ? "VIRTUAL" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
-body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span><span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span></div>';
+var bet = virt ? "" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
+var cells = virt ? '<span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span>';
+var row = '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
+if (virt) skipped += row; else body += row;
 }
+if (skipped) body += '<div class="mgSkip">' + skipped + '<b>SKIPPED</b></div>';
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
 field("STEPS", "mgSteps", "key", steps, String(steps)) +
