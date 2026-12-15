@@ -131,7 +131,6 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atStrip .mgLn:hover{filter:none;}
 #atStrip .mgOrd{background:transparent;border-color:var(--elev);color:#FFFFFF;box-shadow:none;}
 #atStrip .mgOrd.on{border-color:#A855F7;}
-#atStrip .mgLn.v .mgOrd{border-color:#FACC15;}
 #atStrip .mgLn.v.hit{background:#FACC15;--ln:rgba(0,0,0,.2);}
 #atStrip .mgLn.mgLn.l{background:#FF4D5E;--ln:rgba(0,0,0,.2);}
 #atStrip .mgLn.mgLn.w{background:#22C55E;--ln:rgba(0,0,0,.2);}
