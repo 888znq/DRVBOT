@@ -57,7 +57,11 @@ const handleRequest = createRequestHandler({
   publicDir: path.join(__dirname, "public")
 });
 
-const server = http.createServer(handleRequest);
+const { handleDeployStatus } = require("./src/render-deploy-status");
+const server = http.createServer((req, res) => {
+  if (req.url && req.url.split("?")[0] === "/api/deploy-status") return handleDeployStatus(req, res);
+  return handleRequest(req, res);
+});
 bridge = createWsBridge({ server, log, bootId: store.SERVER_BOOT_ID, serviceName: "drvbot" });
 global.__DEV_BRIDGE_EMIT = (eventType, payload) => {
   try { if (bridge) bridge.broadcast(eventType, payload || {}); } catch {}
