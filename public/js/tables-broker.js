@@ -133,7 +133,7 @@ try { _brkFocus(sig); } catch (e) {}
 var dir = _isBuyDir(sig) ? "BUY" : "SELL";
 var id = String(sigId || _brkManualId(sig));
 var alreadySel = (_brkSt.selPair === clean);
-_brkSt.preKey = clean;
+_brkSt.preKey = _sigKey(sig);
 if (alreadySel) {
 _brkPost({ trinityOS_dir: dir, forecast: dir, sigId: id });
 return;
@@ -148,9 +148,9 @@ if (nowS - _brkDone[k] > 3600) { delete _brkDone[k]; _brkDoneN--; }
 }
 }
 function _brkPre(x) {
-var clean = x ? _brkClean(x.pair) : "";
-if (!clean || _brkSt.preKey === clean) return;
-_brkSt.preKey = clean;
+var clean = x ? _brkClean(x.pair) : "", key = clean ? _sigKey(x) : "";
+if (!clean || _brkSt.preKey === key) return;
+_brkSt.preKey = key;
 try { _brkFocus(x); } catch (e) {}
 if (_brkSt.selPair !== clean) {
 _brkSt.selPair = clean;

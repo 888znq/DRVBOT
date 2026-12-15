@@ -66,7 +66,9 @@ exports.create = function ({ pairs, log, settings, data }) {
     }
     const pool = res && Array.isArray(res.cand) ? [...res.cand].sort(ctx._lsPbRank) : [];
     for (const x of pool) {
-      if (!(x.c > 0) || !ok.includes(x.pair) || pairLocks.has(x.pair) || lowPay(x)) continue;
+      if (!(x.c > 0) || !ok.includes(x.pair) || lowPay(x)) continue;
+      const held = pairLocks.get(x.pair);
+      if (held && (held.until || ctx._lsPbRank(x, held) >= 0)) continue;
       if (now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
       const pl = ctx._champPlan(x), fired = freshFire(pl, day, now);
       if (!fired && !(pl && pl.kind === "FUT")) continue;
