@@ -254,24 +254,13 @@ var run = 0, winRow = -1;
 daySeq().concat(skipList()).sort(function (a, b) { return a.t - b.t; }).forEach(function (r) {
 if ((r.status || r.st) === "WON") { winRow = run; run = 0; } else { winRow = -1; run = (run + 1) % steps; }
 });
-var nowT = Math.floor(Date.now() / 1000), liveRow = -1, liveCls = "";
-var openT = st.trades.filter(function (r) { return r.status === "OPEN" && r.exp && nowT < r.exp + 30; })[0];
-var virtT = (st.mg.virtual || []).filter(function (v) { return v.end - nowT >= -5; })[0];
-if (openT) {
-var stepN = mgStepOf(+openT.amt);
-liveRow = stepN ? stepN - 1 : at;
-liveCls = openT.live > 0 ? " lvG" : (openT.live < 0 ? " lvR" : "");
-} else if (virtT) {
-liveRow = virtT.step - 1;
-liveCls = " lvY";
-}
 var body = "";
 for (var i = steps - 1; i >= 0; i--) {
 var virt = i < wait, x = virt ? null : mg.rows[i - wait];
 var state = virt ? " v" + (i < at || i === winRow ? " hit" : "") : (i === winRow ? " w" : (i < at ? " l" : ""));
 var bet = virt ? "" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
 var cells = virt ? '<span></span><span></span><span></span><span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span>';
-body += '<div class="mgLn' + state + (i === at ? " now" : "") + (i === liveRow ? liveCls : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
+body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
 }
 var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
