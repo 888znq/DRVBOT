@@ -81,9 +81,15 @@ s.textContent =
 "#atDay.full{padding:0;}" +
 "#atDay.full .atdCard{width:100%;height:100%;max-height:none;border:0;border-radius:0;}" +
 "#atDay.full .atdFoot{justify-content:flex-start;gap:16px;}" +
-"#atDay .atdPairHead{display:flex;align-items:center;gap:14px;padding:8px 10px 0;border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}" +
+"#atDay .atdPairHead{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 10px 0;border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}" +
 "#atDay .atdPairHead:first-child{border-top:0;}" +
-"#atDay .atdPairHead b{min-width:90px;}";
+"#atDay .atdPairHead b{min-width:90px;}" +
+"#atStrip .mgTop{display:flex;flex-direction:row;align-items:center;gap:6px;}" +
+"#atStrip .mgDots{flex:1 1 0%;min-width:0;width:auto;}" +
+"#atStrip .mgStreaks{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding-left:6px;border-left:var(--bw,1px) solid rgba(255,255,255,.16);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}" +
+"#atStrip .mgStLbl{font-size:9px;opacity:.65;letter-spacing:.3px;}" +
+"#atStrip .mgSt.g{color:var(--sig-up);}" +
+"#atStrip .mgSt.r{color:var(--sig-dn);}";
 document.head.appendChild(s);
 }
 function ensureDayModal() {
@@ -111,11 +117,13 @@ return '<div class="atdRow"><span class="atdSess"><b>S' + s.sess + '</b> ' + hm(
 '<span class="atdWL">' + s.wins + 'W ' + s.losses + 'L</span>' +
 '<span class="atdPnl" style="color:' + pnlColor(s.pnl) + '">' + money(s.pnl) + ' $</span></div>';
 }).join("") : '<div class="atdEmpty">NO COMPLETED SESSIONS</div>';
+var seq = daySeq(), sk = dayStreaks(seq);
+var streakSpan = 'MAX <span style="color:var(--sig-up)">' + sk.maxG + 'G</span> <span style="color:var(--sig-dn)">' + sk.maxR + 'R</span>';
 var headMeta = 'DAILY SESSIONS (FROM ' + hm(d.day0) + ')';
-var footLeft = 'DAILY TOTAL' + (d.count ? ' \u00B7 ' + d.wins + 'W ' + d.losses + 'L' : '');
+var footLeft = 'DAILY TOTAL' + (d.count ? ' \u00B7 ' + d.wins + 'W ' + d.losses + 'L' : '') + ' \u00B7 ' + streakSpan;
 var total = d.total;
 if (st.dayView === "dots") {
-var seq = daySeq(), wins = 0;
+var wins = 0;
 var all = seq.concat(skipList()).sort(bySettle);
 total = 0;
 var grid = all.map(function (r) {
@@ -127,10 +135,11 @@ return '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-d
 }).join("");
 var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
+'<span>' + streakSpan + '</span>' +
 '<span>' + (ix >= 0 ? 'NEXT STEP ' + (sv + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
 '<div class="atdGrid">' + grid + '</div>';
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
-footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '');
+footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '') + ' \u00B7 ' + streakSpan;
 rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
 }
 var html = '<div class="atdCard">' +
@@ -154,6 +163,19 @@ var from = Math.floor(Date.now() / 86400000) * 86400000;
 return (st.trades || []).filter(function (r) {
 return r.t >= from && (r.status === "WON" || r.status === "LOST");
 }).sort(function (a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); });
+}
+function dayStreaks(seq) {
+var list = seq || daySeq(), curG = 0, curR = 0, maxG = 0, maxR = 0;
+for (var i = 0; i < list.length; i++) {
+if (list[i].status === "WON") {
+curG++; curR = 0;
+if (curG > maxG) maxG = curG;
+} else if (list[i].status === "LOST") {
+curR++; curG = 0;
+if (curR > maxR) maxR = curR;
+}
+}
+return { maxG: maxG, maxR: maxR };
 }
 function skipList() {
 var from = Math.floor(Date.now() / 86400000) * 86400000;
@@ -231,7 +253,7 @@ var lad = st.mg.ladder || [];
 for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.005) return (+st.mg.mgWait || 0) + i + 1;
 return "";
 }
-function mgStrip(strip, dots, mg) {
+function mgStrip(strip, dots, mg, sk) {
 var ae = document.activeElement;
 if (ae && strip.contains(ae) && (ae.tagName === "INPUT" || ae.tagName === "SELECT")) return;
 var err = window._ucErr ? window._ucErr() : null;
@@ -266,7 +288,9 @@ var ico = function (t, d) { return '<svg class="mgIco" viewBox="0 0 24 24" fill=
 var icoSteps = ico("STEPS", '<path d="M7 2v20M17 2v20M7 6h10M7 10h10M7 14h10M7 18h10"/>');
 var icoNeed = ico("MONEY NEEDED", '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v4c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 10v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4M4 14v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/>');
 var icoProfit = ico("PROFIT", '<path d="M9 3h6l-1.5 3h-3z"/><path d="M10.5 6C6 8.5 4 12 4 15.5 4 19 7.5 21 12 21s8-2 8-5.5C20 12 18 8.5 13.5 6"/><path d="M12 10v8M14 11.5h-3a1.25 1.25 0 0 0 0 2.5h2a1.25 1.25 0 0 1 0 2.5h-3"/>');
-var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div></div>' +
+var stInfo = sk || dayStreaks();
+var streakHtml = '<div class="mgStreaks" title="Today Max Streaks — Green: ' + stInfo.maxG + ' | Red: ' + stInfo.maxR + '"><span class="mgStLbl">MAX</span><span class="mgSt g">G' + stInfo.maxG + '</span><span class="mgSt r">R' + stInfo.maxR + '</span></div>';
+var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div>' + streakHtml + '</div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
 field(icoSteps, "mgSteps", "key", steps, String(steps)) +
 field("", "mgMult", "key", mult, (+mult).toFixed(2) + "\u00D7") +
@@ -338,12 +362,13 @@ box.innerHTML = html;
 Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { c.scrollTop = pt[i] || 0; });
 }
 var mg = mgPlan();
-var dots = daySeq().concat(skipList()).sort(bySettle).slice(-200).reverse().map(function (r) {
+var seq = daySeq(), sk = dayStreaks(seq);
+var dots = seq.concat(skipList()).sort(bySettle).slice(-200).reverse().map(function (r) {
 if (r.n) return '<i class="atDot y" title="' + skipTip(r) + '">' + r.n + '</i>';
 return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r.sn || mgStepOf(+r.amt)) + '</i>';
 }).join("");
 var strip = document.getElementById("atStrip");
-if (strip) mgStrip(strip, dots, mg);
+if (strip) mgStrip(strip, dots, mg, sk);
 if (st.mgOpen) mgModal(mg);
 if (st.dayOpen) renderDayModal();
 }
