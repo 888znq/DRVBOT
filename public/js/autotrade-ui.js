@@ -257,7 +257,7 @@ if ((r.status || r.st) === "WON") { winRow = run; run = 0; } else { winRow = -1;
 var body = "";
 for (var i = steps - 1; i >= 0; i--) {
 var virt = i < wait, x = virt ? null : mg.rows[i - wait];
-var state = virt ? " v" + (i < at || i === winRow ? " hit" : "") : (i === winRow ? " w" : (i < at ? " l" : ""));
+var state = virt ? " v" + (i < at || i <= winRow ? " hit" : "") : (i === winRow ? " w" : (i < at || i < winRow ? " l" : ""));
 var bet = virt ? "" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
 var cells = virt ? '<span></span><span></span><span></span><span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span>';
 body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
