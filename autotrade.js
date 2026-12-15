@@ -19,9 +19,11 @@ exports.create = function ({ pairs, log, settings, data }) {
   const whyMap = {}, warned = new Set();
   let hfail = 0;
   const vpend = [];
+  const isX1X2 = x => !!x && Number(x.s1) === 1 && Number(x.s2) === 2;
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
+  const engineSrc = fs.readFileSync(path.join(__dirname, "engine.js"), "utf8").replace(/\bLV\s*=\s*\d+/, "LV = 1");
+  vm.runInContext(engineSrc + "\n_lsWorkerMain();", ctx);
   self.postMessage = m => { if (m.ok) res = m; else log("SCAN_ERR", m.err); };
 
   const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
@@ -59,7 +61,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < 60000 && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
   const armed = () => [...pairLocks.values()].sort(ctx._lsPbRank);
   const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= MAX_AGE;
-  // Every pair keeps its own best signal locked until its box ends, or until it can no longer fire.
+  // Every pair keeps its own best x1/x2 signal locked until its box ends, or until it can no longer fire.
   function armPairs(day, now) {
     const ok = cfg().pairs;
     for (const [p, s] of pairLocks) {
@@ -68,13 +70,13 @@ exports.create = function ({ pairs, log, settings, data }) {
         continue;
       }
       const pl = ctx._champPlan(s);
-      if (lowPay(s) || !ok.includes(p)) pairLocks.delete(p);
+      if (!isX1X2(s) || lowPay(s) || !ok.includes(p)) pairLocks.delete(p);
       else if (freshFire(pl, day, now)) s.until = day + pl.idx + Number(s.c);
       else if (pl && pl.kind !== "FUT") pairLocks.delete(p);
     }
     const pool = res && Array.isArray(res.cand) ? [...res.cand].sort(ctx._lsPbRank) : [];
     for (const x of pool) {
-      if (!(x.c > 0) || !ok.includes(x.pair) || lowPay(x)) continue;
+      if (!(x.c > 0) || !isX1X2(x) || !ok.includes(x.pair) || lowPay(x)) continue;
       const held = pairLocks.get(x.pair);
       if (held && (held.until || ctx._lsPbRank(x, held) >= 0)) continue;
       if (now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
@@ -249,7 +251,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       log("VIRTUAL", v.pair + " " + (win ? "WON" : "LOST"));
     }
     for (var x of armed()) {
-      if (now < (locks.get(x.pair) || 0) || vpend.length) continue;
+      if (!isX1X2(x) || now < (locks.get(x.pair) || 0) || vpend.length) continue;
       var pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
       var start = d.day + pl.idx, left = pl.idx + Number(x.c) - pl.nowSec;
