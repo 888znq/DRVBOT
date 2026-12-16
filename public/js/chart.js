@@ -62,7 +62,7 @@ if (!inChartOrTbl) return;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = { bg: "#0B0E14", bar: "rgba(11,14,20,.96)", text: "#E6EDF5", mute: "#8B9CB3", grid: "rgba(148,163,184,.08)", axis: "rgba(148,163,184,.22)", line: "#38BDF8", up: "#22C55E", dn: "#FF4D5E", gold: "#F5B83D", ink: "#FFFFFF", panel: "rgba(20,26,35,.94)", btn: "#141A23", border: "rgba(150,185,225,.18)" };
+var PC = { bg: "#000432", bar: "rgba(0,4,50,.96)", text: "#EFF6FF", mute: "#93A8D8", grid: "rgba(125,211,252,.1)", axis: "rgba(125,211,252,.26)", line: "#00E5FF", up: "#22C55E", dn: "#FF3B5C", gold: "#FFB800", ink: "#FFFFFF", panel: "rgba(10,18,82,.94)", btn: "#0A1252", border: "rgba(125,211,252,.24)" };
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -256,7 +256,7 @@ if (q > sr.hx) { sr.hx = q; XY.push(q, sr.hy); }
 if (XY.length < 4) continue;
 if (focus) {
 ag = ctx.createLinearGradient(0, y0, 0, y1);
-ag.addColorStop(0, "rgba(56,189,248,.22)"); ag.addColorStop(0.55, "rgba(56,189,248,.07)"); ag.addColorStop(1, "rgba(56,189,248,0)");
+ag.addColorStop(0, "rgba(0,229,255,.26)"); ag.addColorStop(0.55, "rgba(0,229,255,.08)"); ag.addColorStop(1, "rgba(0,229,255,0)");
 ctx.beginPath(); ctx.moveTo(XY[0], y1);
 for (k = 0; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
 ctx.lineTo(XY[XY.length - 2], y1); ctx.closePath(); ctx.fillStyle = ag; ctx.fill();
@@ -380,10 +380,10 @@ for (k = 0; k < xl.length; k++) if (xl[k].x > 26 && xl[k].x < x1 - 14) ctx.fillT
 q = xOf(nowF);
 if (q >= x0 && q <= x1) {
 proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
-proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#026FD3");
+proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#2563EB");
 }
 var hg = ctx.createLinearGradient(0, 0, 0, y0);
-hg.addColorStop(0, "rgba(11,14,20,.97)"); hg.addColorStop(1, "rgba(11,14,20,.78)");
+hg.addColorStop(0, "rgba(0,4,50,.97)"); hg.addColorStop(1, "rgba(0,4,50,.78)");
 ctx.fillStyle = hg; ctx.fillRect(0, 0, W, y0 - 4);
 var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
 ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = PC.text;
@@ -395,7 +395,7 @@ bj = Math.min(sA, ser[0].lr);
 while (bj < ser[0].lr && ser[0].ap[bj] === -1) bj++;
 q = (ser[0].ap[ser[0].lr] - ser[0].ap[bj]) / ser[0].ap[bj] * 100;
 if (!narrow) proChip(ctx, hx, 15, (q >= 0 ? "▲ +" : "▼ ") + q.toFixed(2) + "% SESSION", "#FFFFFF", q >= 0 ? PC.up : PC.dn, "left");
-} else proChip(ctx, hx, 15, ser.length + " LINES", "#FFFFFF", "#026FD3", "left");
+} else proChip(ctx, hx, 15, ser.length + " LINES", "#FFFFFF", "#2563EB", "left");
 var cx2 = 8, chip2 = function (t, fg, bg, bd) {
 ctx.font = "700 10px " + MONO;
 if (cx2 + ctx.measureText(t).width + 12 > W - 4) return;
@@ -411,15 +411,15 @@ var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
 PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? PC.text : PC.ink;
-PRO.bSes.style.background = PRO.fit ? "#026FD3" : PC.btn; PRO.bSes.style.color = "#FFFFFF";
+PRO.bSes.style.background = PRO.fit ? "#2563EB" : PC.btn; PRO.bSes.style.color = "#FFFFFF";
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
 proLine(ctx, hv.x, y0, hv.x, y1, "rgba(226,232,240,.45)", [3, 3], 0.6);
 proLine(ctx, x0, hv.y, x1, hv.y, "rgba(226,232,240,.45)", [3, 3], 0.6);
 q = tL + (hv.x - x0) / pps;
-proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#FFFFFF", "#1E2631");
-if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#FFFFFF", "#1E2631", "left");
+proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#FFFFFF", "#131E6B");
+if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#FFFFFF", "#131E6B", "left");
 else {
 var near = null, nd = 14, hi2 = Math.min(end, Math.max(i0, Math.round(q)));
 for (i = 0; i < ser.length; i++) {
