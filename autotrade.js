@@ -34,20 +34,21 @@ exports.create = function ({ pairs, log, settings, data }) {
     const c = cfg(), mult = Number(c.mgMult) || 2.3, steps = lossCap() - waitN(), base = baseStake();
     return Array.from({ length: steps }, (_, i) => Math.max(MIN_AMT, Math.round(base * Math.pow(mult, i) * 100) / 100));
   };
+  const sessOf = ms => { const m = Number(cfg().ssMin), ss = Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; return ctx._lsSess(Math.floor(ms / 1000), ss); };
   const stepNow = () => {
     const cap = lossCap(), cut = day0() * 1000;
     const evs = today().filter(t => t.status === "WON" || t.status === "LOST").map(t => ({ t: t.t, st: t.status }))
       .concat(settings.getVirt().filter(v => v.t >= cut)).sort((a, b) => a.t - b.t);
-    let n = 0;
-    for (const e of evs) n = e.st === "WON" ? 0 : (n + 1) % cap;
-    return n;
+    let n = 0, ps = -1;
+    for (const e of evs) { const s = sessOf(e.t); if (s !== ps) n = 0; ps = s; n = e.st === "WON" ? 0 : (n + 1) % cap; }
+    return ps === sessOf(Date.now()) ? n : 0;
   };
   const stepLabels = () => {
     const cap = lossCap(), cut = day0() * 1000, out = new Map();
     const evs = today().filter(t => t.status === "WON" || t.status === "LOST").map(t => ({ id: t.id, t: t.t, st: t.status, real: true }))
       .concat(settings.getVirt().filter(v => v.t >= cut).map(v => ({ t: v.t, st: v.st, real: false }))).sort((a, b) => a.t - b.t);
-    let n = 0;
-    for (const e of evs) { if (e.real) out.set(e.id, n + 1); n = e.st === "WON" ? 0 : (n + 1) % cap; }
+    let n = 0, ps = -1;
+    for (const e of evs) { const s = sessOf(e.t); if (s !== ps) n = 0; ps = s; if (e.real) out.set(e.id, n + 1); n = e.st === "WON" ? 0 : (n + 1) % cap; }
     return out;
   };
   const stake = () => { const lad = ladder(); return lad[Math.min(lad.length - 1, Math.max(0, stepNow() - waitN()))]; };
