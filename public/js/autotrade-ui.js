@@ -101,7 +101,12 @@ el.id = "atDay";
 el.setAttribute("role", "dialog");
 el.setAttribute("aria-modal", "true");
 el.addEventListener("click", function (ev) {
-if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-atd-close]"))) closeDayModal();
+if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-atd-close]"))) return closeDayModal();
+var dot = ev.target && ev.target.closest && ev.target.closest("[data-tid]");
+if (!dot) return;
+var id = dot.getAttribute("data-tid");
+st.dotSel = st.dotSel === id ? "" : id;
+renderDayModal();
 });
 document.body.appendChild(el);
 }
@@ -131,7 +136,7 @@ if (r.n) return '<i class="atdDot" style="background:#FACC15;color:#0B0E14" titl
 var won = r.status === "WON";
 if (won) wins++;
 total = Math.round((total + (+r.profit || 0)) * 100) / 100;
-return '<i class="atdDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r.sn || mgStepOf(+r.amt)) + '</i>';
+return '<i class="atdDot" data-tid="' + _esc(String(r.id)) + '" style="cursor:pointer;background:var(' + (won ? '--sig-up' : '--sig-dn') + ')' + (st.dotSel === String(r.id) ? ';outline:1px solid #fff' : '') + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r.sn || mgStepOf(+r.amt)) + '</i>';
 }).join("");
 var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
@@ -144,7 +149,7 @@ rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</d
 }
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
-'<div class="atdBody">' + rows + '</div>' +
+'<div class="atdBody">' + rows + '</div>' + tradeDetail() +
 '<div class="atdFoot"><span>' + footLeft + '</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
 '</div>';
 if (el._h !== html) {
@@ -157,6 +162,16 @@ if (next) next.scrollTop = sc;
 }
 el.classList.toggle("full", st.dayView === "dots");
 el.classList.add("open");
+}
+function tradeDetail() {
+if (st.dayView !== "dots" || !st.dotSel) return '';
+var r = daySeq().filter(function (q) { return String(q.id) === st.dotSel; })[0];
+if (!r) return '';
+var open = Math.floor(r.t / 1000), dur = r.exp ? Math.round(r.exp - open) : r.dur;
+var side = r.type === "CALL" ? "\u25B2 BUY" : (r.type === "PUT" ? "\u25BC SELL" : _esc(r.type));
+return '<div class="atdRow"><span class="atdSess"><b>' + _esc(getPairDisplayName(r.sym)) + '</b> ' + side + '</span>' +
+'<span class="atdWL">' + hm(open) + (r.exp ? ' - ' + hm(r.exp) : '') + (dur > 0 ? ' \u00B7 ' + dur + 's' : '') + ' \u00B7 BET ' + (+r.amt || 0).toFixed(2) + '</span>' +
+'<span class="atdPnl" style="color:' + pnlColor(r.profit) + '">' + money(r.profit) + ' $</span></div>';
 }
 function daySeq() {
 var from = Math.floor(Date.now() / 86400000) * 86400000;
@@ -185,6 +200,7 @@ function bySettle(a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000))
 function skipTip(v) { return hm(v.exp || v.t / 1000) + ' ' + _esc(getPairDisplayName(v.sym)) + ' SKIPPED ' + v.n + ' | ' + (v.st === "WON" ? "WOULD WIN" : "WOULD LOSE"); }
 function openDayModal(view) {
 st.dayView = view || "sess";
+st.dotSel = "";
 st.dayOpen = true;
 renderDayModal();
 }
