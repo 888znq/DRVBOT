@@ -22,4 +22,5 @@ if (C.FIREBASE) {
   C.SETTINGS_FB_URL = base + "/settings.json";
   C.TRADE_FB_URL = base + "/trade.json";
 }
+if (!C.SETTINGS_FB_URL) C.SETTINGS_FB_URL = "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/drvbot/settings.json";
 for (const k in C) if (process.env[k] === undefined && C[k]) process.env[k] = C[k];

@@ -344,7 +344,7 @@ function createSettings(ctx) {
     }
     log("SETTINGS", "restored saved settings | storage: " + mode);
     restored = true;
-    if (ver < SCHEMA_VER) save();
+    if (ver < SCHEMA_VER || (fbUrl && storeReady && !fromFb)) save();
     return loadedAny;
   }
 
