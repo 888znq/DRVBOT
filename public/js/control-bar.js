@@ -182,41 +182,86 @@ btn.parentNode.replaceChild(inp, btn);
 inp.focus();
 try { inp.select(); } catch (e) {}
 }
+var _ucSelPop = null, _ucSelCleanup = null;
+function _ucCloseSelect() {
+if (_ucSelCleanup) { _ucSelCleanup(); _ucSelCleanup = null; }
+if (_ucSelPop && _ucSelPop.parentNode) _ucSelPop.parentNode.removeChild(_ucSelPop);
+_ucSelPop = null;
+}
 function _ucStartSelect(btn, key) {
-if (!btn || !btn.parentNode) return;
+if (!btn) return;
+if (_ucSelPop && _ucSelPop._key === key) { _ucCloseSelect(); return; }
+_ucCloseSelect();
 var f = _lpFindField(key);
 var opts = (f && Array.isArray(f.options) && f.options.length) ? f.options : _ucSessFallback;
-var curVal = _lpSettingVal(key), origTxt = btn.textContent || "";
-var sel = document.createElement("select");
-sel.className = "ucSel"; sel.title = btn.title || "";
-sel.setAttribute("data-uc-id", btn.getAttribute("data-uc-id") || key);
-sel.setAttribute("data-uc-sel", key); sel.setAttribute("data-uc-txt", origTxt);
+var curVal = _lpSettingVal(key);
+var pop = document.createElement("div");
+pop.id = "ucSelPop";
+pop._key = key;
+pop.setAttribute("role", "listbox");
+var grid = document.createElement("div");
+grid.className = "ucSelGrid";
 for (var i = 0; i < opts.length; i++) {
-var o = opts[i], op = document.createElement("option");
-op.value = String(o.value); op.textContent = String(o.label || o.value);
-if (String(o.value) === String(curVal)) op.selected = true;
-sel.appendChild(op);
+var o = opts[i], ob = document.createElement("button");
+ob.type = "button";
+ob.className = "ucSelOpt" + (String(o.value) === String(curVal) ? " on" : "");
+ob.setAttribute("data-val", String(o.value));
+ob.textContent = String(o.label || o.value);
+grid.appendChild(ob);
 }
-var finishSel = function (commit) {
-if (sel._done) return;
-sel._done = true;
-var chosenLbl = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : origTxt;
-var chosenVal = sel.value;
-_ucRestoreBtn(sel, commit ? chosenLbl : origTxt, "data-uc-sel", key);
+pop.appendChild(grid);
+pop.addEventListener("click", function (ev) {
+var ob = ev.target && ev.target.closest ? ev.target.closest("button[data-val]") : null;
+if (!ob) return;
+var chosenVal = ob.getAttribute("data-val");
+var chosenLbl = ob.textContent || "";
+_ucCloseSelect();
+if (String(chosenVal) === String(curVal)) return;
+if (btn && btn.isConnected) btn.textContent = chosenLbl;
 _ucSig = "";
-if (!commit || String(chosenVal) === String(curVal)) return;
 var patch = {}; patch[key] = Number(chosenVal);
 srvControl({ action: "set_settings", patch: patch }).then(function (res) {
 if (!res || !res.ok || res.saved === false) _ucFlashErr(key);
 else _ucRender();
 });
+});
+document.body.appendChild(pop);
+_ucSelPop = pop;
+var place = function () {
+if (!_ucSelPop || !_ucSelPop.isConnected) return;
+var anchor = (btn && btn.isConnected) ? btn : document.querySelector('#tradePill [data-uc-sel="' + key + '"]');
+var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+var vh = window.innerHeight || document.documentElement.clientHeight || 640;
+var r = anchor ? anchor.getBoundingClientRect() : { left: vw / 2 - 30, top: vh - 36, width: 60 };
+var bot = Math.max(8, Math.round(vh - r.top + 6));
+var maxH = Math.max(110, Math.round(r.top - 12));
+pop.style.bottom = bot + "px";
+pop.style.top = "auto";
+pop.style.maxHeight = maxH + "px";
+var pw = pop.offsetWidth || 300;
+var left = Math.round(r.left + r.width / 2 - pw / 2);
+left = Math.max(6, Math.min(vw - pw - 6, left));
+pop.style.left = left + "px";
 };
-sel.addEventListener("change", function () { finishSel(true); });
-sel.addEventListener("blur", function () { finishSel(false); });
-sel.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { ev.preventDefault(); finishSel(false); } });
-btn.parentNode.replaceChild(sel, btn);
-sel.focus();
-try { if (typeof sel.showPicker === "function") sel.showPicker(); } catch (e) {}
+place();
+var activeOpt = pop.querySelector(".ucSelOpt.on");
+if (activeOpt && activeOpt.scrollIntoView) { try { activeOpt.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+var onDocDown = function (ev) {
+if (!_ucSelPop) return;
+if (_ucSelPop.contains(ev.target)) return;
+if (ev.target && ev.target.closest && ev.target.closest('[data-uc-sel="' + key + '"]')) return;
+_ucCloseSelect();
+};
+var onKey = function (ev) { if (ev.key === "Escape") { ev.preventDefault(); _ucCloseSelect(); } };
+var onResize = function () { place(); };
+document.addEventListener("pointerdown", onDocDown, true);
+document.addEventListener("keydown", onKey, true);
+window.addEventListener("resize", onResize);
+_ucSelCleanup = function () {
+document.removeEventListener("pointerdown", onDocDown, true);
+document.removeEventListener("keydown", onKey, true);
+window.removeEventListener("resize", onResize);
+};
 }
 function _ucHasActiveEdit(container) {
 var ae = document.activeElement;
