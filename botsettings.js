@@ -8,7 +8,7 @@ module.exports = {
     minC: 30,          // cycle min, seconds (15-900)
     maxC: 30,          // cycle max, seconds (15-900, at most 300 above min)
     scanInt: 30,       // scan interval, seconds (5-600)
-    ssMin: 1440,       // session, minutes: 10,15,20,30,60,120,180,240,360,480,720,1440
+    ssMin: 1440,       // session, minutes (all divisors of 1440): 1,2,3,4,5,6,8,9,10,12,15,16,18,20,24,30,32,36,40,45,48,60,72,80,90,96,120,144,160,180,240,288,360,480,720,1440
     r0Only: false      // true or false
   },
   trade: {

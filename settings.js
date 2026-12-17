@@ -24,9 +24,17 @@ const SCHEMA_VER = 14;
 const FALLBACK_PAIRS = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
 
 const SESSION_OPTIONS = [
-  { value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
-  { value: 30, label: "30m" }, { value: 60, label: "1h" }, { value: 120, label: "2h" },
-  { value: 180, label: "3h" }, { value: 240, label: "4h" }, { value: 360, label: "6h" },
+  { value: 1, label: "1m" }, { value: 2, label: "2m" }, { value: 3, label: "3m" },
+  { value: 4, label: "4m" }, { value: 5, label: "5m" }, { value: 6, label: "6m" },
+  { value: 8, label: "8m" }, { value: 9, label: "9m" }, { value: 10, label: "10m" },
+  { value: 12, label: "12m" }, { value: 15, label: "15m" }, { value: 16, label: "16m" },
+  { value: 18, label: "18m" }, { value: 20, label: "20m" }, { value: 24, label: "24m" },
+  { value: 30, label: "30m" }, { value: 32, label: "32m" }, { value: 36, label: "36m" },
+  { value: 40, label: "40m" }, { value: 45, label: "45m" }, { value: 48, label: "48m" },
+  { value: 60, label: "1h" }, { value: 72, label: "1h12m" }, { value: 80, label: "1h20m" },
+  { value: 90, label: "1h30m" }, { value: 96, label: "1h36m" }, { value: 120, label: "2h" },
+  { value: 144, label: "2h24m" }, { value: 160, label: "2h40m" }, { value: 180, label: "3h" },
+  { value: 240, label: "4h" }, { value: 288, label: "4h48m" }, { value: 360, label: "6h" },
   { value: 480, label: "8h" }, { value: 720, label: "12h" }, { value: 1440, label: "24h" }
 ];
 
@@ -52,7 +60,7 @@ const SETTINGS_SCHEMA = [
   { key: "minC", label: "CYCLE MIN", type: "int", min: 15, max: 900, step: 1, unit: "s", default: FACTORY.minC, persist: true, editable: true },
   { key: "maxC", label: "CYCLE MAX", type: "int", min: 15, max: 900, step: 1, unit: "s", default: FACTORY.maxC, persist: true, editable: true },
   { key: "scanInt", label: "SCAN INT", type: "int", min: 5, max: 600, step: 1, unit: "s", default: FACTORY.scanInt, persist: true, editable: true },
-  { key: "ssMin", label: "SESSION", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 10, max: 1440, default: FACTORY.ssMin, persist: true, editable: true },
+  { key: "ssMin", label: "SESSION", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 1, max: 1440, default: FACTORY.ssMin, persist: true, editable: true },
   { key: "r0Only", label: "R0 ONLY", type: "bool", default: FACTORY.r0Only, persist: true, editable: true },
   { key: "autoTrade", label: "AUTO TRADE", type: "bool", default: FACTORY.autoTrade, persist: true, editable: true },
   { key: "stake", label: "STAKE", type: "number", min: 0.35, max: 100000, decimals: 2, step: 0.01, unit: "$", default: FACTORY.stake, persist: true, editable: true },

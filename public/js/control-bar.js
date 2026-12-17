@@ -74,9 +74,17 @@ var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pa
 var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, bal: 1, log: 1 };
 var _ucHidden = { auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, log: 1 };
 var _ucSessFallback = [
-{ value: 10, label: "10m" }, { value: 15, label: "15m" }, { value: 20, label: "20m" },
-{ value: 30, label: "30m" }, { value: 60, label: "1h" }, { value: 120, label: "2h" },
-{ value: 180, label: "3h" }, { value: 240, label: "4h" }, { value: 360, label: "6h" },
+{ value: 1, label: "1m" }, { value: 2, label: "2m" }, { value: 3, label: "3m" },
+{ value: 4, label: "4m" }, { value: 5, label: "5m" }, { value: 6, label: "6m" },
+{ value: 8, label: "8m" }, { value: 9, label: "9m" }, { value: 10, label: "10m" },
+{ value: 12, label: "12m" }, { value: 15, label: "15m" }, { value: 16, label: "16m" },
+{ value: 18, label: "18m" }, { value: 20, label: "20m" }, { value: 24, label: "24m" },
+{ value: 30, label: "30m" }, { value: 32, label: "32m" }, { value: 36, label: "36m" },
+{ value: 40, label: "40m" }, { value: 45, label: "45m" }, { value: 48, label: "48m" },
+{ value: 60, label: "1h" }, { value: 72, label: "1h12m" }, { value: 80, label: "1h20m" },
+{ value: 90, label: "1h30m" }, { value: 96, label: "1h36m" }, { value: 120, label: "2h" },
+{ value: 144, label: "2h24m" }, { value: 160, label: "2h40m" }, { value: 180, label: "3h" },
+{ value: 240, label: "4h" }, { value: 288, label: "4h48m" }, { value: 360, label: "6h" },
 { value: 480, label: "8h" }, { value: 720, label: "12h" }, { value: 1440, label: "24h" }
 ];
 function _ucLoadOrder() {

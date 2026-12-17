@@ -44,7 +44,7 @@ function _pxDec(p) { p = String(p); if (/JPY$/.test(p)) return 3; if (/^frx(XAU|
 // Other indices have different price precision: read it from the latest ticks.
 function _seenDec(p) { var a = allPairData[p] && allPairData[p].prices, d = 2, n = 0, i, v; if (!a) return d; for (i = Math.min(a.length - 1, _lmx[p] || 0); i >= 0 && n < 100; i--) { v = a[i]; if (v === -1) continue; n++; while (d < 5 && Math.abs(v * Math.pow(10, d) - Math.round(v * Math.pow(10, d))) > 1e-6) d++; } return d; }
 function _esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "\x26amp;", "<": "\x26lt;", ">": "\x26gt;", '"': "\x26quot;" }[c]; }); }
-function _ssLbl(m) { m = +m; if (!(m > 0)) return "24h"; if (m < 60) return m + "m"; return (m % 60 === 0 ? (m / 60) : (Math.round(m / 6) / 10)) + "h"; }
+function _ssLbl(m) { m = +m; if (!(m > 0)) return "24h"; if (m < 60) return m + "m"; var h = Math.floor(m / 60), r = m % 60; return r ? (h + "h" + r + "m") : (h + "h"); }
 function _ssBounds(sess) {
 var w = _ssMin > 0 ? _ssMin : 1440, n = Math.max(1, Math.round(1440 / w)), s = sess === undefined ? _ssSel : sess, ss = Math.round(86400 / n);
 if (s < 1 || s > n) return { a: 0, b: 86401, n: n };
