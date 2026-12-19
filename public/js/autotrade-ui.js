@@ -251,8 +251,7 @@ var tag, res;
 if (u.real === 0) {
 res = '<span style="color:#FACC15">00.00</span>';
 } else {
-tag = u.end === "WIN" ? "WIN" : (u.end === "MAX" ? "MAX LOSS" : (u.end === "SESSION" ? "SESSION END" : "LIVE"));
-res = '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span><small>' + tag + '</small>';
+res = '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span>';
 }
 return '<div class="atdRun"><span class="atdRunHd"><b>#' + u.no + '</b> S' + u.sess + ' ' + hm(u.t0) + '</span><span class="atdRunDots">' + u.items.map(dotHtml).join("") + '</span><span class="atdRunRes">' + res + '</span></div>';
 }).join("");
