@@ -85,6 +85,11 @@ s.textContent =
 "#atDay .atdRunRes{text-align:right;white-space:nowrap;font-weight:700;}" +
 "#atDay .atdRunRes small{font-size:9px;font-weight:700;opacity:.7;margin-left:6px;letter-spacing:.3px;}" +
 "#atDay.full{padding:0;}" +
+"#atDay.full .atdBody{display:flex;flex-direction:column;padding:0;}" +
+"#atDay.full .atdBody>*{flex:0 0 auto;}" +
+"#atDay.full .atdRuns{margin-top:auto;display:flex;flex-direction:column;}" +
+"#atDay.full .atdRunTot{position:sticky;bottom:0;z-index:1;background:var(--surf2,#283342);border-top:var(--bw,1px) solid rgba(255,255,255,.2);border-bottom:0;}" +
+"#atDay.full .atdFoot{display:none;}" +
 "#atDay.full .atdCard{width:100%;height:100%;max-height:none;border:0;border-radius:0;}" +
 "#atDay.full .atdFoot{justify-content:flex-start;gap:16px;}" +
 "#atDay .atdPairHead{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 10px 0;border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}" +
@@ -148,7 +153,7 @@ var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.m
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
 '<span>' + streakSpan + '</span>' +
 '<span>' + (ix >= 0 ? 'NEXT STEP ' + (sv + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
-'<div class="atdRuns">' + runsHtml(all) + '</div>';
+runsHtml(all);
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
 footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '') + ' \u00B7 ' + streakSpan;
 rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
@@ -158,16 +163,19 @@ var html = '<div class="atdCard">' +
 '<div class="atdBody">' + rows + '</div>' + tradeDetail() +
 '<div class="atdFoot"><span>' + footLeft + '</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
 '</div>';
+var dotsV = st.dayView === "dots", fresh = !el.classList.contains("open") || el._v !== st.dayView;
 if (el._h !== html) {
 var prev = el.querySelector(".atdBody");
-var sc = prev ? prev.scrollTop : 0;
+var sc = prev ? prev.scrollTop : 0, gap = prev ? prev.scrollHeight - prev.clientHeight - prev.scrollTop : 0;
 el._h = html;
 el.innerHTML = html;
 var next = el.querySelector(".atdBody");
-if (next) next.scrollTop = sc;
+if (next) next.scrollTop = dotsV ? Math.max(0, next.scrollHeight - next.clientHeight - gap) : sc;
 }
 el.classList.toggle("full", st.dayView === "dots");
 el.classList.add("open");
+if (dotsV && fresh) { var bd = el.querySelector(".atdBody"); if (bd) bd.scrollTop = bd.scrollHeight; }
+el._v = st.dayView;
 }
 function tradeDetail() {
 if (st.dayView !== "dots" || !st.dotSel) return '';
@@ -234,17 +242,21 @@ return runs;
 function runsHtml(all) {
 var runs = dayRuns(all);
 runs.forEach(function (u, i) { u.no = i + 1; });
-return runs.slice().reverse().map(function (u) {
+var dayTot = 0;
+runs.forEach(function (u) { dayTot = Math.round((dayTot + u.pnl) * 100) / 100; });
+var totRes = dayTot === 0 ? '<span style="color:#FACC15">00.00</span>' : '<span style="color:' + pnlColor(dayTot) + '">' + money(dayTot) + ' $</span>';
+var totRow = '<div class="atdRun atdRunTot"><span class="atdRunHd"><b>DAILY TOTAL</b></span><span></span><span class="atdRunRes">' + totRes + '</span></div>';
+var rowsHtml = runs.map(function (u) {
 var tag, res;
 if (u.real === 0) {
-tag = u.end === "WIN" ? "WIN SKIPPED" : (u.end === "MAX" ? "LOSS SKIPPED" : (u.end === "SESSION" ? "SESSION END" : "LIVE"));
-res = '<span style="color:#FACC15">NO TRADE</span><small>' + tag + '</small>';
+res = '<span style="color:#FACC15">00.00</span>';
 } else {
 tag = u.end === "WIN" ? "WIN" : (u.end === "MAX" ? "MAX LOSS" : (u.end === "SESSION" ? "SESSION END" : "LIVE"));
 res = '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span><small>' + tag + '</small>';
 }
 return '<div class="atdRun"><span class="atdRunHd"><b>#' + u.no + '</b> S' + u.sess + ' ' + hm(u.t0) + '</span><span class="atdRunDots">' + u.items.map(dotHtml).join("") + '</span><span class="atdRunRes">' + res + '</span></div>';
 }).join("");
+return '<div class="atdRuns">' + rowsHtml + '</div>' + totRow;
 }
 function openDayModal(view) {
 st.dayView = view || "sess";
