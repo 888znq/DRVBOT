@@ -78,6 +78,12 @@ s.textContent =
 "#atDay .atdFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--surf2,rgba(255,255,255,.06));border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}" +
 "#atDay .atdGrid{display:flex;flex-wrap:wrap;align-content:flex-start;gap:1px;padding:8px 10px;}" +
 "#atDay .atdDot{display:block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;font-size:0;line-height:0;font-style:normal;}" +
+"#atDay .atdRun{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px;border-bottom:var(--bw,1px) solid rgba(255,255,255,.07);font-size:12px;font-variant-numeric:tabular-nums;}" +
+"#atDay .atdRunHd{white-space:nowrap;opacity:.85;}" +
+"#atDay .atdRunDots{display:flex;flex-wrap:wrap;gap:2px;min-width:0;}" +
+"#atDay .atdRun .atdDot{width:15px;height:15px;font-size:9px;line-height:15px;font-weight:700;text-align:center;color:#0B0E14;}" +
+"#atDay .atdRunRes{text-align:right;white-space:nowrap;font-weight:700;}" +
+"#atDay .atdRunRes small{font-size:9px;font-weight:700;opacity:.7;margin-left:6px;letter-spacing:.3px;}" +
 "#atDay.full{padding:0;}" +
 "#atDay.full .atdCard{width:100%;height:100%;max-height:none;border:0;border-radius:0;}" +
 "#atDay.full .atdFoot{justify-content:flex-start;gap:16px;}" +
@@ -142,7 +148,7 @@ var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.m
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
 '<span>' + streakSpan + '</span>' +
 '<span>' + (ix >= 0 ? 'NEXT STEP ' + (sv + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
-'<div class="atdGrid">' + grid + '</div>';
+'<div class="atdRuns">' + runsHtml(all) + '</div>';
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
 footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '') + ' \u00B7 ' + streakSpan;
 rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
@@ -198,6 +204,48 @@ return (st.skips || []).filter(function (v) { return v.t >= from; });
 }
 function bySettle(a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); }
 function skipTip(v) { return hm(v.exp || v.t / 1000) + ' ' + _esc(getPairDisplayName(v.sym)) + ' SKIPPED ' + v.n + ' | ' + (v.st === "WON" ? "WOULD WIN" : "WOULD LOSE"); }
+function dotHtml(r) {
+if (r.n) return '<i class="atdDot" style="background:#FACC15" title="' + skipTip(r) + '">' + r.n + '</i>';
+var won = r.status === "WON";
+return '<i class="atdDot" data-tid="' + _esc(String(r.id)) + '" style="cursor:pointer;background:var(' + (won ? '--sig-up' : '--sig-dn') + ')' + (st.dotSel === String(r.id) ? ';outline:1px solid #fff' : '') + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r.sn || mgStepOf(+r.amt)) + '</i>';
+}
+function dayRuns(all) {
+var steps = +st.mg.mgSteps || 6, nowSess = sessKey(Math.floor(Date.now() / 1000)), runs = [], cur = null;
+all.forEach(function (r) {
+var sk = sessKey(Math.floor(r.t / 1000)), win = (r.status || r.st) === "WON";
+if (cur && cur.sk !== sk) { cur.end = "SESSION"; cur = null; }
+if (!cur) {
+cur = { sk: sk, sess: +sk.split("|")[1], t0: r.t / 1000, items: [], real: 0, pnl: 0, losses: 0, end: "" };
+runs.push(cur);
+}
+cur.items.push(r);
+if (!r.n) { cur.real++; cur.pnl = Math.round((cur.pnl + (+r.profit || 0)) * 100) / 100; }
+if (win) { cur.end = "WIN"; cur = null; }
+else {
+cur.losses++;
+if (cur.losses >= steps) { cur.end = "MAX"; cur = null; }
+}
+});
+runs.forEach(function (u) {
+if (!u.end) u.end = (u.sk !== nowSess) ? "SESSION" : "LIVE";
+});
+return runs;
+}
+function runsHtml(all) {
+var runs = dayRuns(all);
+runs.forEach(function (u, i) { u.no = i + 1; });
+return runs.slice().reverse().map(function (u) {
+var tag, res;
+if (u.real === 0) {
+tag = u.end === "WIN" ? "WIN SKIPPED" : (u.end === "MAX" ? "LOSS SKIPPED" : (u.end === "SESSION" ? "SESSION END" : "LIVE"));
+res = '<span style="color:#FACC15">NO TRADE</span><small>' + tag + '</small>';
+} else {
+tag = u.end === "WIN" ? "WIN" : (u.end === "MAX" ? "MAX LOSS" : (u.end === "SESSION" ? "SESSION END" : "LIVE"));
+res = '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span><small>' + tag + '</small>';
+}
+return '<div class="atdRun"><span class="atdRunHd"><b>#' + u.no + '</b> S' + u.sess + ' ' + hm(u.t0) + '</span><span class="atdRunDots">' + u.items.map(dotHtml).join("") + '</span><span class="atdRunRes">' + res + '</span></div>';
+}).join("");
+}
 function openDayModal(view) {
 st.dayView = view || "sess";
 st.dotSel = "";
