@@ -16,7 +16,9 @@ body.trimUI .tables-split{display:none!important;}
 body.trimUI #canvas-viewport{grid-column:1/-1!important;grid-row:1!important;visibility:hidden!important;}
 body.trimUI #atStrip{grid-column:1/-1!important;grid-row:2!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;}
 body.trimUI #atStrip .mgTop{display:none!important;}
-body.trimUI #atStrip .mgSheet{flex:1 1 0!important;min-height:0!important;max-height:none!important;}
+body.trimUI #atStrip .mgSheet{flex:1 1 0!important;min-height:0!important;max-height:none!important;display:flex!important;flex-direction:column!important;}
+body.trimUI #atStrip .mgSheet>*{flex:0 0 auto!important;}
+body.trimUI #atStrip .mgSheet>.mgLn:first-child{margin-top:auto!important;}
 body.trimUI #rangePill{display:none!important;grid-column:1/-1!important;grid-row:3!important;height:0!important;min-height:0!important;min-width:0!important;width:100%!important;padding:0!important;border-radius:0!important;}
 body.trimUI #tradePill,body.trimUI #tradePill>*{height:100%!important;align-self:stretch!important;}
 body.trimUI #tradePill{width:100%!important;overflow:hidden!important;}
