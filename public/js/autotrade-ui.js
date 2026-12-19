@@ -80,6 +80,7 @@ s.textContent =
 "#atDay .atdDot{display:block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;font-size:0;line-height:0;font-style:normal;}" +
 "#atDay .atdRun{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px;border-bottom:var(--bw,1px) solid rgba(255,255,255,.07);font-size:12px;font-variant-numeric:tabular-nums;}" +
 "#atDay .atdRunHd{white-space:nowrap;opacity:.85;}" +
+"#atDay .atdRun:not(.atdRunTot){grid-template-columns:minmax(0,1fr) auto;}" +
 "#atDay .atdRunDots{display:flex;flex-wrap:wrap;gap:2px;min-width:0;}" +
 "#atDay .atdRun .atdDot{width:15px;height:15px;font-size:9px;line-height:15px;font-weight:700;text-align:center;color:#0B0E14;}" +
 "#atDay .atdRunRes{text-align:right;white-space:nowrap;font-weight:700;}" +
@@ -253,7 +254,7 @@ res = '<span style="color:#FACC15">00.00</span>';
 } else {
 res = '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span>';
 }
-return '<div class="atdRun"><span class="atdRunHd"><b>#' + u.no + '</b> S' + u.sess + ' ' + hm(u.t0) + '</span><span class="atdRunDots">' + u.items.map(dotHtml).join("") + '</span><span class="atdRunRes">' + res + '</span></div>';
+return '<div class="atdRun" title="#' + u.no + ' S' + u.sess + ' ' + hm(u.t0) + '"><span class="atdRunDots">' + u.items.map(dotHtml).join("") + '</span><span class="atdRunRes">' + res + '</span></div>';
 }).join("");
 return '<div class="atdRuns">' + rowsHtml + '</div>' + totRow;
 }
