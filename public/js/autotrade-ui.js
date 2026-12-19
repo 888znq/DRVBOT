@@ -247,7 +247,7 @@ var dayTot = 0;
 runs.forEach(function (u) { dayTot = Math.round((dayTot + u.pnl) * 100) / 100; });
 var totRes = dayTot === 0 ? '<span style="color:#FACC15">00.00</span>' : '<span style="color:' + pnlColor(dayTot) + '">' + money(dayTot) + ' $</span>';
 var totRow = '<div class="atdRun atdRunTot"><span class="atdRunHd"><b>DAILY TOTAL</b></span><span></span><span class="atdRunRes">' + totRes + '</span></div>';
-var rowsHtml = runs.map(function (u) {
+var rowsHtml = runs.slice(-10).map(function (u) {
 var tag, res;
 if (u.real === 0) {
 res = '<span style="color:#FACC15">00.00</span>';
