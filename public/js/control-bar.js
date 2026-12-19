@@ -70,8 +70,8 @@ setInterval(yi, 700);
 (function () {
 var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag = null, _ucSuppressClickUntil = 0;
 var _ucOrderKey = "wsUnifiedBarOrderV4";
-var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "auto", "pairs", "amt", "mgMult", "mgWait", "mgSteps", "mgPayout", "bal", "log"];
-var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, bal: 1, log: 1 };
+var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "trim", "auto", "pairs", "amt", "mgMult", "mgWait", "mgSteps", "mgPayout", "bal", "log"];
+var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, trim: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, bal: 1, log: 1 };
 var _ucHidden = { auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, log: 1 };
 var _ucSessFallback = [
 { value: 1, label: "1m" }, { value: 2, label: "2m" }, { value: 3, label: "3m" },
@@ -325,7 +325,8 @@ minC: '<button type="button" class="ucBtn' + (_ucErrKey === "minC" ? " ucErr" : 
 maxC: '<button type="button" class="ucBtn' + (_ucErrKey === "maxC" ? " ucErr" : "") + '" data-uc-id="maxC" data-uc-key="maxC" title="Click: Edit Max Cycle | Hold: Move">C' + maxC + '</button>',
 scanInt: '<button type="button" class="ucBtn' + (_ucErrKey === "scanInt" ? " ucErr" : "") + '" data-uc-id="scanInt" data-uc-key="scanInt" title="Click: Edit Scan Int | Hold: Move">' + scanInt + 's</button>',
 ssMin: '<button type="button" class="ucBtn' + (_ucErrKey === "ssMin" ? " ucErr" : "") + '" data-uc-id="ssMin" data-uc-sel="ssMin" title="Click: Select Session | Hold: Move">' + _esc(_ssLbl(ssMin)) + '</button>',
-r0Only: '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-id="r0Only" data-uc-bool="r0Only" title="Click: Toggle R0 | Hold: Move">R0</button>',
+r0Only: window._trimOn ? '<button type="button" class="ucBtn on" data-uc-id="r0Only" data-uc-act="trim" title="Click: Back to Normal UI | Hold: Move">FULL</button>' : '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-id="r0Only" data-uc-bool="r0Only" title="Click: Toggle R0 | Hold: Move">R0</button>',
+trim: '<button type="button" class="ucBtn" data-uc-id="trim" data-uc-act="trim" title="Click: Trimmed UI (60/30/10) | Hold: Move">TRIM</button>',
 amt: '<button type="button" class="ucBtn' + (_ucErrKey === "amt" ? " ucErr" : "") + '" data-uc-id="amt" data-uc-key="amt" title="Click: Edit Trade Amount | Hold: Move">' + Number(amtV).toFixed(2) + ' $</button>',
 mgMult: '<button type="button" class="ucBtn' + (_ucErrKey === "mgMult" ? " ucErr" : "") + '" data-uc-id="mgMult" data-uc-key="mgMult" title="Click: Edit Multiplier | Hold: Move">' + _ucNum(mgV.mgMult) + 'x</button>',
 mgWait: '<button type="button" class="ucBtn' + (_ucErrKey === "mgWait" ? " ucErr" : "") + '" data-uc-id="mgWait" data-uc-key="mgWait" title="Click: Edit losses to skip before Bet 1 (0 to 5, lower than Max Loss) | Hold: Move">SKIP ' + _ucNum(mgV.mgWait) + '</button>',
@@ -337,6 +338,7 @@ bal: '<button type="button" class="ucBtn" data-uc-id="bal" data-uc-act="bal" tit
 log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>'
 };
 var ordered = _ucOrderedIds();
+if (window._trimOn) ordered = ordered.filter(function (id) { return id !== "trim"; });
 var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + balHtml + "|" + amtV + "|" + (autoOn ? 1 : 0) + "|" + pairsArr.join(",") + "|" + mgV.mgMult + "|" + mgV.mgWait + "|" + mgV.mgSteps + "|" + mgV.mgPayout;
 if (structSig !== _ucSig) {
 _ucSig = structSig;
@@ -423,6 +425,7 @@ return;
 }
 if (act === "bal") { if (window._atBalClick) window._atBalClick(); return; }
 if (act === "pairs") { _ucPairsToggle(); return; }
+if (act === "trim") { _ucTrimToggle(); return; }
 if (act === "log") { _ls.nextAt = 0; _lsTick(); }
 });
 }
@@ -479,6 +482,34 @@ _ucPairsRender();
 }
 window._ucFlashErr = _ucFlashErr;
 window._ucRender = _ucRender;
+window._trimOn = false;
+var _trimMine = false, _trimTry = 0, _trimTimer = null;
+function _ucTrimDots() {
+clearTimeout(_trimTimer);
+if (!window._trimOn) return;
+var dm = document.getElementById("atDay");
+if (dm && dm.classList.contains("open") && dm.classList.contains("full")) return;
+var tp = document.querySelector("#atStrip .mgTop");
+if (tp) { _trimMine = true; tp.click(); return; }
+if (++_trimTry < 20) _trimTimer = setTimeout(_ucTrimDots, 250);
+}
+function _ucTrimClose() {
+if (!_trimMine) return;
+_trimMine = false;
+var cb = document.querySelector("#atDay [data-atd-close]");
+if (cb) cb.click();
+}
+function _ucTrimToggle() {
+var on = !window._trimOn;
+window._trimOn = on;
+document.body.classList.toggle("trimUI", on);
+document.body.classList.toggle("trimFramed", on && window.parent !== window);
+_ucSig = "";
+_ucRender();
+if (on) { _trimMine = false; _trimTry = 0; _ucTrimDots(); }
+else { clearTimeout(_trimTimer); _ucTrimClose(); }
+try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+}
 window._ucErr = function () { return _ucErrKey; };
 var cardEl = document.getElementById("atStrip");
 if (cardEl) cardEl.addEventListener("click", function (ev) {

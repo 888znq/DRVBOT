@@ -210,7 +210,7 @@ var el = document.getElementById("atDay");
 if (el) el.classList.remove("open");
 }
 document.addEventListener("keydown", function (ev) {
-if (ev.key === "Escape" && st.dayOpen) closeDayModal();
+if (ev.key === "Escape" && st.dayOpen && !document.body.classList.contains("trimUI")) closeDayModal();
 });
 function col(title, list, color) {
 var items = list.map(function (r) {
